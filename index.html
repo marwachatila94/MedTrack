@@ -25,10 +25,6 @@ h2 {font-size:1.35rem;margin:2rem 0 .75rem}
 #identity dt,small,#status {color:#496276;font-size:.94rem}
 dd {font-weight:600;font-variant-numeric:tabular-nums}
 #name {font-size:1.4rem}
-#results {padding-block:0}
-#results div {display:grid;grid-template-columns:40% 1fr;align-items:center;padding:1rem 0;gap:.4rem}
-#results div+div {border-top:1px solid #dce5ea}
-#results dd {text-align:right;font-size:1.125rem}
 small {display:block;font-weight:400}
 #status:not(:empty),#error:not(:empty) {margin-bottom:1rem}
 #error {color:#922e23}
@@ -67,7 +63,6 @@ progress {width:100%;accent-color:#74f3d9}
 form {margin-top:1rem}
 form label {display:grid;gap:.25rem;margin-bottom:.8rem}
 form input {min-width:0;width:100%;box-sizing:border-box}
-#heading {padding:.75rem 0}
 main,nav {width:min(60rem,92%)}
 #record .panel {background:white;color:#15384b;border:1px solid #d5e2e7;border-radius:1.2rem;box-shadow:0 4px 14px #10345906}
 #record .panel h2 {font-style:normal;letter-spacing:-.025em}
@@ -167,16 +162,14 @@ details label {display:block;margin-top:1rem}
 <p>Personal notes for this session only. These are cleared on sign-out and are not shared with your care team.</p>
 <label>Conditions and status<textarea id="conditions" maxlength="800" autocomplete="off"></textarea></label>
 <label>Medication allergies, reactions and severity<textarea id="allergies" maxlength="800" autocomplete="off"></textarea></label></details>
-<h2 id="heading">Recent results</h2>
 </section>
 <p id="status" role="status">Loading your record…</p>
-<dl id="results" class="card" aria-labelledby="heading" hidden></dl>
 <noscript>Please enable JavaScript to open your record.</noscript>
 </main>
 <script>
 const missing = "Not recorded";
 const loinc = "http://loinc.org";
-const codes = ["29463-7","8302-2","85354-9","8480-6","8462-4","2085-9","13457-7"];
+const codes = ["29463-7","8302-2"];
 
 // Look up a page element by its id so each field appears under its own label.
 function byId(id) {
@@ -231,42 +224,8 @@ function quantity(item) {
   return {number:(q.comparator || "") + q.value, unit:q.unit || q.code || ""};
 }
 
-// Prefer the latest panel's components. Separate readings must share a measurement
-// time, unless there is just one undated pair.
-function pressure(latest, items) {
-  const panel = latest("85354-9");
-  const top = latest("8480-6"), bottom = latest("8462-4");
-  const when = dateOf(panel) || dateOf(top) || dateOf(bottom);
-  const paired = when
-    ? [top,bottom].every(item => dateOf(item) === when || Date.parse(dateOf(item)) === Date.parse(when))
-    : top && bottom && items.filter(i => matches(i,"8480-6") || matches(i,"8462-4")).length === 2;
-  const a = quantity(panel?.component?.find(c => matches(c,"8480-6"))) ||
-    (paired && quantity(top));
-  const b = quantity(panel?.component?.find(c => matches(c,"8462-4"))) ||
-    (paired && quantity(bottom));
-  if (!a || !b || (a.unit && b.unit && a.unit !== b.unit)) return [missing,dateOf(panel)];
-  return [(a.number + "/" + b.number + " " + (a.unit || b.unit)).trim(),when];
-}
-
-// Put the label, value with unit and available date in a single visible row.
-function row(label, value, date) {
-  const group = document.createElement("div");
-  const term = document.createElement("dt");
-  const detail = document.createElement("dd");
-  term.textContent = label;
-  detail.textContent = value;
-  if (date) {
-    const stamp = document.createElement("small");
-    stamp.textContent = displayDate(date);
-    detail.append(stamp);
-  }
-  group.append(term,detail);
-  byId("results").append(group);
-}
-
-// Search every page of Observation results for this patient's seven LOINC codes.
-// Sort by measurement or issue time so the first match is the latest for each row.
-async function results(client) {
+// Request only the signed-in patient’s weight and height for the patient card.
+async function loadMeasurements(client) {
   const id = client.patient.id;
   const query = new URLSearchParams({patient:id, code:codes.map(c => loinc+"|"+c).join(",")});
   const data = await client.request("Observation?" + query, {flat:true,pageLimit:0});
@@ -283,13 +242,6 @@ async function results(client) {
     return items.find(item => matches(item,code));
   }
 
-  // Read the newest valueQuantity for a single test and show its date below it.
-  function single(label, code) {
-    const item = latest(code);
-    const q = quantity(item);
-    row(label, q ? (q.number+" "+q.unit).trim() : missing, dateOf(item));
-  }
-
   // Show the latest weight and height quantities and their dates next to the patient's name.
   function measurement(id,code) {
     const item = latest(code);
@@ -304,12 +256,6 @@ async function results(client) {
   }
   measurement("weight","29463-7");
   measurement("height","8302-2");
-  single("Height","8302-2");
-  row("Blood pressure", ...pressure(latest, items));
-  single("HDL","2085-9");
-  single("LDL","13457-7");
-  byId("status").textContent = items.length ? "" : "This sandbox patient has no matching observations.";
-  byId("results").hidden = false;
 }
 
 // Keep manual entries separate for each SMART server and patient in this tab.
@@ -578,12 +524,12 @@ async function start() {
   } catch {
     byId("error").textContent = "Your medication schedule could not load. Please allow browser session storage and sign in again.";
   }
-  byId("status").textContent = "Loading recent results…";
+  byId("status").textContent = "";
   try {
-    await results(client);
+    await loadMeasurements(client);
   } catch {
     byId("weight").textContent = byId("height").textContent = "Unavailable";
-    byId("status").textContent = "We couldn’t load your recent results. Please sign out and sign in again.";
+    byId("status").textContent = "We couldn’t load weight and height. You can still use your medication schedule.";
   }
 }
 
