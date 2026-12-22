@@ -3,16 +3,81 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sign in | SMART Patient App</title>
-  <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
+  <title>Patient Sign-In | MedTrack</title>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;background:#f4f8fa;color:#142f44;font:1rem/1.55 system-ui,sans-serif}
+    header{background:white;border-bottom:1px solid #dce5ea}
+    header div{width:min(60rem,92%);margin:auto;display:flex;align-items:center;justify-content:space-between;gap:.6rem;min-height:4.5rem}
+    strong{font-size:1.25rem;letter-spacing:-.04em}
+    strong span{color:#00746c}
+    small{color:#496276;font-size:.94rem}
+    main{width:min(31rem,92%);margin:clamp(1.5rem,10vh,7rem) auto 2rem;text-align:center}
+    section{background:white;border:1px solid #d5e2e7;border-radius:1.4rem;overflow:hidden;box-shadow:0 12px 40px #14364c0d}
+    .art{background:linear-gradient(115deg,#104c68,#116a7c);display:grid;place-items:center}
+    svg{width:100%;max-height:11rem;display:block}
+    .body{padding:clamp(1.25rem,5vw,2.25rem)}
+    h1{font-size:clamp(1.4rem,5vw,1.8rem);line-height:1.25;letter-spacing:-.035em;margin:0 auto .8rem}
+    p{color:#486276;margin:0 auto;max-width:36ch}
+    #progress{height:.38rem;background:#dcf1ed;border-radius:1rem;overflow:hidden;margin:1.6rem auto .85rem}
+    #progress:after{content:"";display:block;width:40%;height:100%;border-radius:inherit;background:#00776d;animation:move 1.6s ease-in-out infinite alternate}
+    @keyframes move{to{transform:translateX(150%)}}
+    @media(prefers-reduced-motion:reduce){#progress:after{animation:none;width:100%}}
+    #status{font-weight:600;color:#00675c;font-size:.94rem}
+    a{display:inline-block;padding:.7rem 1rem;color:#006b66;font-weight:600;text-underline-offset:.2em}
+    a:focus-visible{outline:3px solid #165fc4;outline-offset:3px}
+    main>a{margin-top:.75rem}
+    #error a{background:#006d65;color:white;border-radius:.65rem;text-decoration:none;margin-top:1.25rem}
+  </style>
 </head>
 <body>
+  <header><div><strong>Med<span>Track</span></strong><small>Patient Sign-In</small></div></header>
   <main>
-    <h1>Starting patient sign-in…</h1>
-    <p>You are leaving this page for the SMART sandbox. Sign in there as the patient, then the sandbox sends you back here.</p>
-    <p id="error"></p>
+    <section aria-labelledby="title">
+      <div class="art" aria-hidden="true">
+        <svg viewBox="0 0 480 176" fill="none">
+          <circle cx="240" cy="88" r="126" fill="#fff" opacity=".04"/>
+          <circle cx="240" cy="88" r="88" fill="#fff" opacity=".06"/>
+          <path d="M0 97H99l10-14 12 30 14-52 12 36h186l8-11 12 25 13-42 10 28h104" stroke="#8ce2d6" stroke-width="2" opacity=".45"/>
+          <g transform="rotate(-7 230 86)">
+            <rect x="177" y="40" width="111" height="104" rx="16" fill="#103c55" opacity=".4"/>
+            <rect x="177" y="34" width="111" height="104" rx="16" fill="#fff"/>
+            <path d="M177 63V50q0-16 16-16h79q16 0 16 16v13" fill="#82e0cb"/>
+            <path d="M202 27v17m60-17v17" stroke="#123f59" stroke-width="8" stroke-linecap="round"/>
+            <path d="M195 83l6 6 11-13m-17 34 6 6 11-13" stroke="#00776d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M225 83h42m-42 27h26" stroke="#aacbd7" stroke-width="7" stroke-linecap="round"/>
+          </g>
+          <g transform="translate(285 113) rotate(-45)">
+            <rect x="-39" y="-17" width="78" height="34" rx="17" fill="#fff" stroke="#115a73" stroke-width="4"/>
+            <path d="M0-15h22a15 15 0 0 1 0 30H0Z" fill="#3ac3a9"/>
+            <path d="M8-8h14" stroke="#bff8e7" stroke-width="4" stroke-linecap="round"/>
+          </g>
+        </svg>
+      </div>
+      <div class="body">
+        <h1 id="title">Starting Patient Sign-In</h1>
+        <div id="loading">
+          <p>Sign in through the SMART sandbox. You’ll return to MedTrack to view your medication schedule.</p>
+          <div id="progress" aria-hidden="true"></div>
+          <p id="status" role="status">Opening sign-in…</p>
+        </div>
+        <div id="error" role="alert" hidden>
+          <p>We couldn’t connect to the sign-in service. Check your connection and try again.</p>
+          <a href="">Try Again</a>
+        </div>
+        <noscript>Please enable JavaScript to sign in.</noscript>
+      </div>
+    </section>
+    <a href="./">Back to MedTrack</a>
   </main>
+  <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <script>
+    // If the SMART library or sign-in request fails, show a retry link instead of a loading bar.
+    function showSignInError() {
+      document.getElementById("loading").hidden = true;
+      document.getElementById("title").textContent = "Sign-In Unavailable";
+      document.getElementById("error").hidden = false;
+    }
     // Patient standalone against the SMART Health IT R4 sandbox.
     // The sandbox reads the "/sim/..." segment and shows a patient login
     // because the launch type is patient-standalone (the 3 below).
@@ -31,7 +96,8 @@
 
     // authorize() redirects the browser. Code after it does not run
     // unless the sandbox cannot be reached.
-    FHIR.oauth2.authorize({
+    if (!window.FHIR) showSignInError();
+    else FHIR.oauth2.authorize({
       // Public client. The sandbox does not require a registered secret.
       clientId: "my_web_app",
       // launch/patient asks the sandbox to pick the patient during sign-in.
@@ -40,10 +106,7 @@
       // into the full GitHub Pages URL before sending it.
       redirectUri: "index.html",
       iss: sandboxIss
-    }).catch(function (error) {
-      document.querySelector("h1").textContent = "Could not start sign-in";
-      document.getElementById("error").textContent = error.message || String(error);
-    });
+    }).catch(showSignInError);
   </script>
 </body>
 </html>
