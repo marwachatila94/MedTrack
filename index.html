@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>My health record | MedTrack</title>
+<title>My Medications | MedTrack</title>
 <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
 <style>
 * {box-sizing:border-box}
@@ -39,26 +39,77 @@ small {display:block;font-weight:400}
   .card {padding:1rem}
   main {padding-top:1.25rem}
 }
+[hidden]{display:none!important}
+#record {display:grid;gap:1rem}
+#record h2 {margin:0;font-size:1.25rem}
+#record .panel {background:#155f7e;color:white;padding:1.25rem;border-radius:.45rem 2rem .45rem .45rem}
+#record #identity {border:0;padding:0;margin-top:.75rem}
+#record #identity dt,.panel small {color:#deeff6}
+#record .panel h2 {font-style:italic}
+.split,.line {display:flex;gap:1rem;flex-wrap:wrap}
+.line {justify-content:space-between;align-items:center;gap:.6rem}
+.split>section {flex:1 1 17rem;min-width:0}
+.split>section:first-child {flex-grow:1.4}
+.split>section:last-child {border-radius:2rem .45rem 2rem .45rem}
+.panel {overflow-wrap:anywhere}
+.panel ul {list-style:none;padding:0;margin:.5rem 0 0}
+.panel li {padding:.8rem 0;border-top:1px solid #ffffff50}
+.panel li:last-child {padding-bottom:0}
+.panel p {margin-top:.6rem}
+button,input {font:inherit;min-height:44px;border-radius:.55rem;border:1px solid #c8e6f2;padding:.4rem .7rem;background:white;color:#123e53}
+button {font-weight:600;cursor:pointer}
+button:hover {background:#d9f3fa}
+button:focus-visible,input:focus-visible {outline:3px solid #ffda65;outline-offset:3px}
+.panel .secondary {background:transparent;color:white}
+.panel .secondary:hover {background:#104761}
+#percent {font-size:2.5rem;font-weight:700}
+progress {width:100%;accent-color:#74f3d9}
+form {margin-top:1rem}
+form label {display:grid;gap:.25rem;margin-bottom:.8rem}
+form input {min-width:0;width:100%;box-sizing:border-box}
+#heading {padding:.75rem 0}
 </style>
 </head>
 <body>
 <header><nav aria-label="Account"><strong>Med<span>Track</span></strong>
 <a id="sign-out" href="./" hidden>Sign out</a></nav></header>
 <main>
-<h1>My health record</h1>
+<h1>My Medications</h1>
 <p id="error" role="alert"></p>
 <section class="card" id="signed-out" aria-label="Patient access" hidden>
-  <p>Sign in to see your patient details and recent results.</p>
+  <p>Sign in to see your patient details, plan your daily medications and view recent results.</p>
   <a href="./launch.html">Sign in</a> <a href="./health.html">Health check</a>
 </section>
 <section id="record" aria-label="Patient details" hidden>
-  <dl id="identity" class="card">
+  <section class="panel"><h2>Patient Information</h2><dl id="identity">
     <div><dt>Name</dt><dd id="name"></dd></div>
     <div><dt>Gender</dt><dd id="gender"></dd></div>
     <div><dt>Birth date</dt><dd id="birth"></dd></div>
     <div><dt>Age</dt><dd id="age"></dd></div>
   </dl>
-  <h2 id="heading">Recent results</h2>
+  </section>
+<section class="panel" aria-labelledby="medtitle">
+  <div class="line"><h2 id="medtitle">Medication list</h2><button id="add" type="button" aria-expanded="false" aria-controls="editor">+ Add medication</button></div>
+  <small id="notice">Manual entries are cleared on sign-out. Changes stay in this browser and do not update your medical record.</small>
+  <form id="editor" hidden>
+    <label>Medication name<input id="drug" required maxlength="100" autocomplete="off"></label>
+    <label>Dose including unit<input id="dose" required maxlength="60" autocomplete="off"></label>
+    <label>Route (optional)<input id="route" maxlength="50" autocomplete="off"></label>
+    <p>Daily doses only. Enter the times from your own instructions in local time.</p>
+    <div id="times"></div>
+    <button type="button" id="another" class="secondary">+ Add time</button>
+    <p id="warning" role="alert"></p>
+    <div class="line"><button>Save medication</button><button type="button" id="cancel" class="secondary">Cancel</button></div>
+  </form>
+  <ul id="meds"></ul>
+</section>
+<div class="split">
+  <section class="panel"><h2>Today’s medication schedule</h2><small id="today"></small><ul id="schedule"></ul></section>
+  <section class="panel"><h2>Medication adherence</h2><p>Today’s adherence</p>
+    <div role="status"><div id="percent"></div><progress id="bar" aria-label="Doses marked taken"></progress><p id="count"></p></div>
+  </section>
+</div>
+<h2 id="heading">Recent results</h2>
 </section>
 <p id="status" role="status">Loading your record…</p>
 <dl id="results" class="card" aria-labelledby="heading" hidden></dl>
@@ -189,6 +240,167 @@ async function results(client) {
   byId("results").hidden = false;
 }
 
+// Keep manual entries separate for each SMART server and patient in this tab.
+// No medication details are requested from or sent to FHIR.
+function dashboard(client) {
+  const key = JSON.stringify(["medtrack",client.state.serverUrl,client.patient.id]);
+  const list = JSON.parse(sessionStorage.getItem(key) || "[]");
+  const form = byId("editor");
+  let day;
+  let editing;
+
+  // Make text and buttons from local values without interpreting names as HTML.
+  function element(tag,text,action) {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    if (action) {
+      node.type = "button";
+      node.onclick = action;
+    }
+    return node;
+  }
+
+  // Use the device's local calendar day so midnight starts a fresh checklist.
+  function today() {
+    return new Date().toDateString();
+  }
+
+  // Show an editable local time for each daily dose.
+  function addTime(value) {
+    const label = element("label","Dose time");
+    const input = document.createElement("input");
+    input.type = "time";
+    input.required = true;
+    input.value = value;
+    label.append(input);
+    if (byId("times").childElementCount) {
+      const remove = element("button","Remove time",() => label.remove());
+      remove.className = "secondary";
+      label.append(remove);
+    }
+    byId("times").append(label);
+  }
+
+  // Fill the form from the selected entry or show blank fields for a new one.
+  function edit(med) {
+    editing = med;
+    for (const field of ["drug","dose","route"]) byId(field).value = med?.[field] || "";
+    byId("times").replaceChildren();
+    (med?.times || [""]).forEach(addTime);
+    byId("warning").textContent = "";
+    form.hidden = false;
+    byId("add").setAttribute("aria-expanded","true");
+    byId("drug").focus();
+  }
+
+  // Clear the input fields and return focus to the add button.
+  function closeForm() {
+    form.reset();
+    byId("times").replaceChildren();
+    form.hidden = true;
+    editing = null;
+    byId("add").setAttribute("aria-expanded","false");
+    byId("add").focus();
+  }
+
+  // Save this tab's entries and refresh the list, schedule and daily totals.
+  function save() {
+    sessionStorage.setItem(key,JSON.stringify(list));
+    render();
+  }
+
+  // Read the entered name, dose, route and times. Reject duplicate dose times.
+  // Keep check marks only for unchanged doses at the same time.
+  function submit(event) {
+    event.preventDefault();
+    const drug = byId("drug").value.trim();
+    const dose = byId("dose").value.trim();
+    const route = byId("route").value.trim();
+    const times = Array.from(form.querySelectorAll("input[type=time]"),i => i.value).sort();
+    if (!drug || !dose || new Set(times).size !== times.length ||
+        list.some(m => m !== editing && m.drug.toLowerCase() === drug.toLowerCase() &&
+          m.dose.toLowerCase() === dose.toLowerCase() && m.times.some(t => times.includes(t)))) {
+      byId("warning").textContent = "Enter a name and dose, and use each time only once for this medication and dose.";
+      return;
+    }
+    const taken = {};
+    if (editing && editing.drug === drug && editing.dose === dose && editing.route === route) {
+      for (const t of times) if (editing.taken[t]) taken[t] = editing.taken[t];
+    }
+    const entry = {drug,dose,route,times,taken};
+    if (editing) list[list.indexOf(editing)] = entry;
+    else list.push(entry);
+    closeForm();
+    save();
+  }
+
+  // Read each saved time and today's check marks. Show doses in time order
+  // and count only doses that the patient marked taken today.
+  function render() {
+    day = today();
+    byId("today").textContent = day;
+    const meds = byId("meds"), schedule = byId("schedule");
+    meds.replaceChildren();
+    schedule.replaceChildren();
+    const doses = [];
+    for (const med of list) {
+      const li = element("li","");
+      li.className = "line";
+      const info = element("div","");
+      const n = med.times.length;
+      const frequency = n === 1 ? "Once daily" : n === 2 ? "Twice daily" : n+" times daily";
+      info.append(element("b",med.drug),element("small",[med.dose,frequency,med.route].filter(Boolean).join(" · ")));
+      li.append(info,element("button","Edit",() => edit(med)),element("button","Remove",() => {
+        if (!confirm("Remove "+med.drug+" and its check marks from this session?")) return;
+        list.splice(list.indexOf(med),1);
+        if (editing === med) closeForm();
+        save();
+      }));
+      meds.append(li);
+      for (const time of med.times) doses.push({med,time});
+    }
+    if (!doses.length) {
+      meds.append(element("li","No medications added this session."));
+      schedule.append(element("li","No doses scheduled today."));
+    }
+    doses.sort((a,b) => a.time.localeCompare(b.time));
+    let count = 0;
+    for (const [index,{med,time}] of doses.entries()) {
+      const taken = med.taken[time] === day;
+      if (taken) count++;
+      const hour = Number(time.slice(0,2));
+      const clock = (hour % 12 || 12)+time.slice(2)+(hour < 12 ? " AM" : " PM");
+      const li = element("li","");
+      li.className = "line";
+      const info = element("div","");
+      info.append(element("b",med.drug+" "+med.dose),element("small",clock));
+      const button = element("button",taken ? "Taken · Undo" : "Mark taken",() => {
+        if (today() !== day) return render();
+        if (taken) delete med.taken[time];
+        else med.taken[time] = day;
+        save();
+        schedule.children[index].lastChild.focus();
+      });
+      button.setAttribute("aria-label",button.textContent+" "+med.drug+" "+med.dose+" at "+clock);
+      li.append(info,button);
+      schedule.append(li);
+    }
+    const total = doses.length;
+    byId("percent").textContent = total ? Math.round(100*count/total)+"%" : "—";
+    byId("bar").hidden = !total;
+    byId("bar").max = total || 1;
+    byId("bar").value = count;
+    byId("count").textContent = total ? count+" of "+total+" scheduled "+(total === 1 ? "dose" : "doses")+" marked taken" : "Add a daily schedule to track doses.";
+  }
+
+  byId("add").onclick = () => edit(null);
+  byId("cancel").onclick = closeForm;
+  byId("another").onclick = () => addTime("");
+  form.onsubmit = submit;
+  render();
+  setInterval(() => { if (today() !== day) render(); },15000);
+}
+
 // Resume SMART sign-in and request Patient first. Name, gender, birth date and age
 // stay visible even if the separate Observation request fails.
 async function start() {
@@ -212,6 +424,11 @@ async function start() {
       byId("error").textContent = "We couldn’t open your record. Please sign in again.";
     }
     return;
+  }
+  try {
+    dashboard(client);
+  } catch {
+    byId("error").textContent = "Your medication schedule could not load. Please allow browser session storage and sign in again.";
   }
   byId("status").textContent = "Loading recent results…";
   try {
