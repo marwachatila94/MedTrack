@@ -119,6 +119,14 @@ details label {display:block;margin-top:1rem}
 @media(min-width:52rem){#record #identity {grid-template-columns:2fr 1.3fr 1fr 1fr 1fr .7fr}}
 #next {color:#00675c}
 #record .metric {text-align:center}
+#diagnoses {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.75rem}
+#record #diagnoses li {padding:.8rem 1rem;background:#edf6f8;border:0;border-radius:.8rem}
+#record .indication {display:block;color:#075f57;font-size:.98rem;font-weight:600;margin:.2rem 0}
+#diagnosis {min-height:4.5rem}
+#record #known {display:flex;flex-wrap:wrap;gap:.45rem;margin:.3rem 0 .9rem}
+#known button {overflow-wrap:anywhere;max-width:100%;text-align:left}
+#record #diagnosisHelp {margin:0 0 .4rem}
+#diagnosisWarning:empty {display:none}
 </style>
 </head>
 <body>
@@ -144,13 +152,28 @@ details label {display:block;margin-top:1rem}
 <section class="panel storage">
 <label><input type="checkbox" id="remember"> Remember on This Device</label>
 <p id="storageStatus" role="status"></p>
-<small>Private devices only. Your plan, notes and dose history are stored unencrypted in this browser when enabled. Anyone with access to this browser may see them. Turn off to remove the saved copy. No syncing between devices.</small>
+<small>Private devices only. Your plan, diagnoses, notes and dose history are stored unencrypted in this browser when enabled. Anyone with access to this browser may see them. Turn off to remove the saved copy. No syncing between devices.</small>
+</section>
+<section class="panel" aria-labelledby="diagnosisHeading">
+  <h2 id="diagnosisHeading">My Diagnoses</h2>
+  <small>Conditions you entered and the medications you linked to each one.</small>
+  <ul id="diagnoses"></ul>
+  <p id="diagnosisWarning" role="status"></p>
+  <details><summary>Other Conditions</summary>
+    <label>Additional Diagnoses or Conditions
+      <textarea id="conditions" maxlength="800" autocomplete="off" aria-describedby="conditionHelp"></textarea>
+    </label>
+    <small id="conditionHelp">Enter one condition per line, even if you take no medication for it. Edit a medication to change its linked diagnoses.</small>
+  </details>
 </section>
 <section class="panel" aria-labelledby="medtitle">
   <div class="line"><h2 id="medtitle">My Daily Plan</h2><button id="add" type="button" aria-expanded="false" aria-controls="editor">+ Add Medication</button></div>
   <small id="notice">Daily reminders appear while this dashboard is open. Changes do not update your medical record.</small>
   <form id="editor" hidden>
     <label>Medication Name<input id="drug" required maxlength="100" autocomplete="off"></label>
+    <label>Diagnosis (required)<textarea id="diagnosis" required maxlength="1200" autocomplete="off" aria-describedby="diagnosisHelp"></textarea></label>
+    <small id="diagnosisHelp">What condition is this medication for? Enter one diagnosis per line or select a condition below. If you’re unsure, enter “Unknown” and confirm with your prescriber.</small>
+    <div id="known"></div>
     <label>Dose Including Unit<input id="dose" required maxlength="60" autocomplete="off"></label>
     <label>Route (required)<input id="route" required maxlength="50" autocomplete="off"></label>
     <details id="optional"><summary>Prescription and Supply Details (optional)</summary>
@@ -181,7 +204,7 @@ details label {display:block;margin-top:1rem}
 <section class="panel"><h2>Refill Reminders</h2><small>Estimates use complete doses remaining or the dispensing date and days of supply. Update the count after a refill. Reminders appear at three days of supply or less, or on your chosen date.</small><ul id="refills"></ul></section>
 <details class="panel"><summary>My Health Notes</summary>
 <p>These notes follow your device storage choice and are not sent to your care team.</p>
-<label>Conditions and Status<textarea id="conditions" maxlength="800" autocomplete="off"></textarea></label>
+
 <label>Medication Allergies, Reactions and Severity<textarea id="allergies" maxlength="800" autocomplete="off"></textarea></label></details>
 </section>
 <p id="status" role="status">Loading your record…</p>
@@ -304,6 +327,7 @@ function dashboard(client) {
     field.value = notes[id] || "";
     field.oninput = () => {
       notes[id] = field.value;
+      if (id === "conditions") showDiagnoses();
       persist();
     };
   }
@@ -324,6 +348,59 @@ function dashboard(client) {
   // Use the device's local calendar day so midnight starts a fresh checklist.
   function today() {
     return new Date().toDateString();
+  }
+
+  // Split manually entered diagnoses by line or semicolon. Ignore differences
+  // in spacing and capitalization so patients see each condition only once.
+  function diagnoses(value) {
+    const names = new Map();
+    for (const line of (value || "").split(/[\n;]+/)) {
+      const name = line.trim().replace(/\s+/g," ");
+      if (name && !names.has(name.toLowerCase())) names.set(name.toLowerCase(),name);
+    }
+    return [...names.values()];
+  }
+
+  // Group the patient's own entries with their linked medications. Nothing
+  // is inferred from a drug name or requested from a FHIR Condition resource.
+  function showDiagnoses() {
+    const groups = new Map();
+    const missing = [];
+    for (const med of [...list,{diagnosis:notes.conditions}]) {
+      const names = diagnoses(med.diagnosis);
+      if (med.drug && (!names.length || names.some(n=>n.toLowerCase()==="unknown"))) missing.push(med.drug);
+      for (const name of names) {
+        const key = name.toLowerCase();
+        if (key === "unknown") continue;
+        if (!groups.has(key)) groups.set(key,{name,drugs:new Set()});
+        if (med.drug) groups.get(key).drugs.add(med.drug+" "+med.dose);
+      }
+    }
+    const summary = byId("diagnoses"), choices = byId("known");
+    summary.replaceChildren();
+    choices.replaceChildren();
+    for (const {name,drugs} of [...groups.values()].sort((a,b)=>a.name.localeCompare(b.name))) {
+      const item = element("li","");
+      item.append(element("b",name),element("small",drugs.size ? [...drugs].join(" · ") : "No medication linked"));
+      summary.append(item);
+      choices.append(element("button","+ "+name,() => {
+        const field = byId("diagnosis");
+        const next = diagnoses(field.value+"\n"+name).join("\n");
+        if (next.length <= 1200) field.value = next;
+        else byId("warning").textContent = "The diagnosis field is full.";
+        field.focus();
+      }));
+    }
+    if (!groups.size) summary.append(element("li","No diagnoses entered yet. Add one with a medication or under Other Conditions."));
+    byId("diagnosisWarning").textContent = missing.length ? "Diagnosis to confirm: "+missing.join(", ")+". Edit the medication to update it." : "";
+  }
+
+  // Show only this medication's patient-entered diagnoses beside its name.
+  function indication(med) {
+    const names = diagnoses(med.diagnosis);
+    const label = element("span",names.length ? "For: "+names.join(" · ") : "Diagnosis not entered");
+    label.className = "indication";
+    return label;
   }
 
   // Show an editable local time for each daily dose.
@@ -347,7 +424,7 @@ function dashboard(client) {
     editing = med;
     byId("stock").value = med?.stock ?? "";
     byId("optional").open = false;
-    for (const field of ["drug","dose","route","refill","strength","duration","instructions","prescriber","quantity","dispensed","supply"]) byId(field).value = med?.[field] || "";
+    for (const field of ["drug","diagnosis","dose","route","refill","strength","duration","instructions","prescriber","quantity","dispensed","supply"]) byId(field).value = med?.[field] || "";
     byId("times").replaceChildren();
     (med?.times || [""]).forEach(addTime);
     byId("warning").textContent = "";
@@ -373,7 +450,7 @@ function dashboard(client) {
     render();
   }
 
-  // Read the entered name, dose, route and times. Reject duplicate dose times.
+  // Read the entered name, diagnoses, dose, route and times. Reject duplicate dose times.
   // Keep check marks only for unchanged doses at the same time.
   function submit(event) {
     event.preventDefault();
@@ -383,6 +460,12 @@ function dashboard(client) {
     if (!route) {
       byId("warning").textContent = "Enter the medication route before saving.";
       byId("route").focus();
+      return;
+    }
+    const diagnosis = diagnoses(byId("diagnosis").value).join("\n");
+    if (!diagnosis) {
+      byId("warning").textContent = "Enter the diagnosis for this medication.";
+      byId("diagnosis").focus();
       return;
     }
     const times = Array.from(form.querySelectorAll("input[type=time]"),i => i.value).sort();
@@ -400,7 +483,7 @@ function dashboard(client) {
     if (editing && editing.drug === drug && editing.dose === dose && editing.route === route) {
       for (const t of times) if (editing.missed?.[t]) missed[t] = editing.missed[t];
     }
-    const entry = {drug,dose,route,times,taken,missed,refill:byId("refill").value};
+    const entry = {drug,diagnosis,dose,route,times,taken,missed,refill:byId("refill").value};
     const stock = byId("stock").value;
     entry.stock = stock === "" ? null : Number(stock);
     entry.used = stock === String(editing?.stock) ? editing?.used || {} : {};
@@ -437,7 +520,7 @@ function dashboard(client) {
     const rows = [];
     for (const m of list) for (const t of m.times) {
       const state = m.taken[t] === date ? "Taken" : m.missed?.[t] === date ? "Missed" : "Unmarked";
-      rows.push({name:m.drug+" "+m.dose,time:t,state,logged:state === "Unmarked" ? null : m.logged?.[t]});
+      rows.push({name:m.drug+" "+m.dose,diagnosis:m.diagnosis,time:t,state,logged:state === "Unmarked" ? null : m.logged?.[t]});
     }
     history[date] = rows.sort((a,b) => a.time.localeCompare(b.time));
   }
@@ -463,6 +546,7 @@ function dashboard(client) {
     entries.sort((a,b)=>(b.logged||0)-(a.logged||0));
     for (const r of entries.slice(0,100)) {
       const item = element("li",r.name+" · "+r.state);
+      if (r.diagnosis) item.append(indication(r));
       item.append(element("small",r.date+" · Scheduled "+r.time+(r.logged ? " · Marked "+new Date(r.logged).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}) : "")));
       log.append(item);
     }
@@ -490,6 +574,7 @@ function dashboard(client) {
       if (!m.refill && m.stock == null && !(m.dispensed && m.supply)) continue;
       const li = element("li",m.drug+" · "+m.dose);
       let days;
+      li.append(indication(m));
       if (m.stock != null) {
         days = Math.floor(m.stock/m.times.length);
         li.append(element("small",m.stock+" doses left · About "+days+" full days at this schedule"));
@@ -516,6 +601,7 @@ function dashboard(client) {
     day = today();
     snapshot(day);
     showHistory();
+    showDiagnoses();
     byId("today").textContent = day;
     const meds = byId("meds"), schedule = byId("schedule");
     meds.replaceChildren();
@@ -527,7 +613,7 @@ function dashboard(client) {
       const info = element("div","");
       const n = med.times.length;
       const frequency = n === 1 ? "Once daily" : n === 2 ? "Twice daily" : n+" times daily";
-      info.append(element("b",med.drug),element("small",[med.dose,frequency,med.route].filter(Boolean).join(" · ")));
+      info.append(element("b",med.drug),indication(med),element("small",[med.dose,frequency,med.route].filter(Boolean).join(" · ")));
       for (const field of Object.keys(labels)) {
         if (med[field]) info.append(element("small",labels[field]+" · "+(field === "dispensed" ? displayDate(med[field]) : med[field])));
       }
@@ -556,7 +642,7 @@ function dashboard(client) {
       const li = element("li","");
       li.className = "line";
       const info = element("div","");
-      info.append(element("b",med.drug+" "+med.dose),element("small",clock));
+      info.append(element("b",med.drug+" "+med.dose),indication(med),element("small",clock));
       if ((taken || missed) && med.logged?.[time]) info.append(element("small","Marked at "+new Date(med.logged[time]).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})));
       const button = element("button",taken ? "Taken · Undo" : missed ? "Missed · Undo" : "Mark Taken",() => {
         if (today() !== day) return render();
