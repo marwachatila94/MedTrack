@@ -130,6 +130,15 @@ details label {display:block;margin-top:1rem}
 #conditionChoice,#route {width:100%;min-width:0;max-width:100%;font:inherit;color:#123e53;background:white;border:1px solid #92afbc;border-radius:.55rem;min-height:46px;padding:.5rem}
 #conditionChoice:focus-visible,#route:focus-visible {outline:3px solid #00746c;outline-offset:3px}
 #editor label {min-width:0;grid-template-columns:minmax(0,1fr)}
+#dayPlan {min-width:0;border:1px solid #b9ced7;border-radius:.8rem;margin:1rem 0;padding:.85rem}
+#dayPlan legend {font-weight:650}
+#dayPlan div {display:flex;flex-wrap:wrap;gap:.4rem}
+#dayPlan button[aria-pressed=true] {background:#006d65;color:white}
+#editor #dayPlan label {display:flex;align-items:center;background:white;border-radius:.5rem;border:1px solid #b9ced7;min-height:44px;padding:.4rem .65rem;margin:0;cursor:pointer}
+#dayPlan input {width:1.1rem;min-height:1.1rem;accent-color:#006d65}
+#dayPlan label:has(:checked) {background:#def4ef;color:#075f57}
+#dayPlan small {margin:.65rem 0}
+#record .days {display:block;font-weight:650;font-size:.93rem;color:#174963;margin:.3rem 0}
 </style>
 </head>
 <body>
@@ -254,7 +263,19 @@ details label {display:block;margin-top:1rem}
 <label>Dispensing Date<input id="dispensed" maxlength="150" autocomplete="off" type="date"></label>
 <label>Days of Supply<input id="supply" maxlength="150" autocomplete="off" type="number" min="1"></label>
     </details><label>Complete Doses Remaining (optional)<input type="number" min="0" step="1" id="stock"></label><label>Refill Reminder Date (optional)<input type="date" id="refill"></label>
-    <p>Daily doses only. Enter the times from your own instructions in local time.</p>
+    <fieldset id="dayPlan">
+      <legend>Days to Take This Medication</legend>
+      <div><button type="button" id="every">Every Day</button><button type="button" id="weekdays">Weekdays</button><button type="button" id="weekends">Weekends</button></div>
+      <small>Choose a preset or check individual days. The times below apply to every selected day.</small>
+      <div><label><input type="checkbox" id="day1">Mon</label>
+      <label><input type="checkbox" id="day2">Tue</label>
+      <label><input type="checkbox" id="day3">Wed</label>
+      <label><input type="checkbox" id="day4">Thu</label>
+      <label><input type="checkbox" id="day5">Fri</label>
+      <label><input type="checkbox" id="day6">Sat</label>
+      <label><input type="checkbox" id="day0">Sun</label></div>
+    </fieldset>
+    <p>Enter the times from your own instructions in local time.</p>
     <div id="times"></div>
     <button type="button" id="another" class="secondary">+ Add Time</button>
     <p id="warning" role="alert"></p>
@@ -497,6 +518,67 @@ function dashboard(client) {
     return label;
   }
 
+  // Use local calendar days, starting the display on Monday. Earlier plans
+  // without a days field retain their original daily schedule.
+  const allDays = [1,2,3,4,5,6,0];
+  const presets = {every:allDays,weekdays:allDays.slice(0,5),weekends:[6,0]};
+  const initials = ["Su","M","T","W","Th","F","Sa"];
+
+  // Read the day checkboxes in display order for the medication being edited.
+  function selectedDays() {
+    return allDays.filter(d=>byId("day"+d).checked);
+  }
+
+  // Show the matching preset, or leave all presets unpressed for a custom week.
+  function syncDays() {
+    const days = selectedDays();
+    for (const [id,values] of Object.entries(presets)) {
+      byId(id).setAttribute("aria-pressed",String(days.join() === values.join()));
+    }
+  }
+
+  // Fill the checkboxes from a preset or a saved medication.
+  function setDays(days) {
+    for (const d of allDays) byId("day"+d).checked = days.includes(d);
+    syncDays();
+  }
+  for (const [id,days] of Object.entries(presets)) byId(id).onclick = () => setDays(days);
+  for (const d of allDays) byId("day"+d).onchange = syncDays;
+
+  // Show the days next to each medicine, using distinct Thursday and weekend labels.
+  function dayLabel(med) {
+    const days = med.days || allDays;
+    const tag = element("span",days.length === 7 ? "Everyday" : days.map(d=>initials[d]).join(", "));
+    tag.className = "days";
+    return tag;
+  }
+
+  // Check if a saved medication belongs on this local calendar date.
+  function scheduled(med,date=new Date()) {
+    return (med.days || allDays).includes(date.getDay());
+  }
+
+  // Count calendar days to the first uncovered scheduled dose, skipping off days.
+  function coverage(m,now) {
+    let balance = m.stock;
+    if (scheduled(m,now)) {
+      const remaining = m.times.filter(t=>m.taken[t]!==day && m.missed?.[t]!==day).length;
+      if (balance < remaining) return 0;
+      balance -= remaining;
+    }
+    const perWeek = (m.days || allDays).length*m.times.length;
+    const weeks = Math.floor(balance/perWeek);
+    balance %= perWeek;
+    for (let offset=1;offset<=7;offset++) {
+      const date = new Date(now);
+      date.setDate(date.getDate()+offset);
+      if (!scheduled(m,date)) continue;
+      if (balance < m.times.length) return weeks*7+offset;
+      balance -= m.times.length;
+    }
+    return 0;
+  }
+
   // Show an editable local time for each daily dose.
   function addTime(value) {
     const label = element("label","Dose Time");
@@ -540,6 +622,7 @@ function dashboard(client) {
   // Fill the form from the selected entry or show blank fields for a new one.
   function edit(med) {
     editing = med;
+    setDays(med?.days || allDays);
     const previous = med?.route || "";
     picker.value = !previous || Object.hasOwn(routes,previous) ? previous : "__other";
     custom.value = picker.value === "__other" ? previous : "";
@@ -597,11 +680,17 @@ function dashboard(client) {
       byId(byId("conditionEntry").hidden ? "conditionChoice" : "diagnosis").focus();
       return;
     }
+    const days = selectedDays();
+    if (!days.length) {
+      byId("warning").textContent = "Select at least one day for this medication.";
+      byId("day1").focus();
+      return;
+    }
     const times = Array.from(form.querySelectorAll("input[type=time]"),i => i.value).sort();
     if (!drug || !dose || new Set(times).size !== times.length ||
         list.some(m => m !== editing && m.drug.toLowerCase() === drug.toLowerCase() &&
-          m.dose.toLowerCase() === dose.toLowerCase() && m.times.some(t => times.includes(t)))) {
-      byId("warning").textContent = "Enter a name and dose, and use each time only once for this medication and dose.";
+          m.dose.toLowerCase() === dose.toLowerCase() && days.some(d=>(m.days || allDays).includes(d)) && m.times.some(t => times.includes(t)))) {
+      byId("warning").textContent = "Enter a name and dose, and use each time only once per selected day for this medication and dose.";
       return;
     }
     const taken = {};
@@ -612,7 +701,7 @@ function dashboard(client) {
     if (editing && editing.drug === drug && editing.dose === dose && editing.route === route) {
       for (const t of times) if (editing.missed?.[t]) missed[t] = editing.missed[t];
     }
-    const entry = {drug,diagnosis,strength,dose,route,times,taken,missed,refill:byId("refill").value};
+    const entry = {drug,diagnosis,strength,dose,route,days,times,taken,missed,refill:byId("refill").value};
     const stock = byId("stock").value;
     entry.stock = stock === "" ? null : Number(stock);
     entry.used = stock === String(editing?.stock) ? editing?.used || {} : {};
@@ -647,7 +736,7 @@ function dashboard(client) {
   // Past days retain the plan that was shown on those days.
   function snapshot(date) {
     const rows = [];
-    for (const m of list) for (const t of m.times) {
+    for (const m of list) if (scheduled(m)) for (const t of m.times) {
       const state = m.taken[t] === date ? "Taken" : m.missed?.[t] === date ? "Missed" : "Unmarked";
       rows.push({name:m.drug+" "+m.dose,diagnosis:m.diagnosis,time:t,state,logged:state === "Unmarked" ? null : m.logged?.[t]});
     }
@@ -696,16 +785,20 @@ function dashboard(client) {
         const at = new Date(now);
         at.setHours(h,min,0,0);
         const marked = m.taken[t] === day || m.missed?.[t] === day;
-        if (at <= now && !marked && !(m.snoozed?.[t] > now.getTime())) pending.push(t+" · "+m.drug);
-        if (at <= now || marked) at.setDate(at.getDate()+1);
+        if (scheduled(m,now) && at <= now && !marked && !(m.snoozed?.[t] > now.getTime())) pending.push(t+" · "+m.drug);
+        for (let offset=0;offset<=7;offset++) {
+          at.setFullYear(now.getFullYear(),now.getMonth(),now.getDate()+offset);
+          at.setHours(h,min,0,0);
+          if (scheduled(m,at) && at > now && (offset>0 || !marked)) break;
+        }
         future.push({at,name:m.drug});
       }
       if (!m.refill && m.stock == null && !(m.dispensed && m.supply)) continue;
       const li = element("li",m.drug+" · "+m.dose);
       let days;
-      li.append(indication(m));
+      li.append(indication(m),dayLabel(m));
       if (m.stock != null) {
-        days = Math.floor(m.stock/m.times.length);
+        days = coverage(m,now);
         li.append(element("small",m.stock+" doses left · About "+days+" full days at this schedule"));
       } else if (m.dispensed && m.supply) {
         days = Number(m.supply)+(Date.parse(m.dispensed)-date)/86400000;
@@ -741,8 +834,8 @@ function dashboard(client) {
       li.className = "line";
       const info = element("div","");
       const n = med.times.length;
-      const frequency = n === 1 ? "Once daily" : n === 2 ? "Twice daily" : n+" times daily";
-      info.append(element("b",med.drug),indication(med),element("small",directions(med)+" · "+frequency));
+      const frequency = (n === 1 ? "Once" : n === 2 ? "Twice" : n+" times")+" per scheduled day";
+      info.append(element("b",med.drug),indication(med),dayLabel(med),element("small",directions(med)+" · "+frequency));
       for (const field of Object.keys(labels)) {
         if (med[field]) info.append(element("small",labels[field]+" · "+(field === "dispensed" ? displayDate(med[field]) : med[field])));
       }
@@ -753,10 +846,10 @@ function dashboard(client) {
         save();
       }));
       meds.append(li);
-      for (const time of med.times) doses.push({med,time});
+      if (scheduled(med)) for (const time of med.times) doses.push({med,time});
     }
     if (!doses.length) {
-      meds.append(element("li","No medications added yet."));
+      if (!list.length) meds.append(element("li","No medications added yet."));
       schedule.append(element("li","No doses scheduled today."));
     }
     doses.sort((a,b) => a.time.localeCompare(b.time));
@@ -771,7 +864,7 @@ function dashboard(client) {
       const li = element("li","");
       li.className = "line";
       const info = element("div","");
-      info.append(element("b",med.drug),indication(med),element("small",clock),element("small",directions(med)));
+      info.append(element("b",med.drug),indication(med),element("small",clock),dayLabel(med),element("small",directions(med)));
       if ((taken || missed) && med.logged?.[time]) info.append(element("small","Marked at "+new Date(med.logged[time]).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})));
       const button = element("button",taken ? "Taken · Undo" : missed ? "Missed · Undo" : "Mark Taken",() => {
         if (today() !== day) return render();
@@ -828,7 +921,7 @@ function dashboard(client) {
     byId("bar").hidden = !total;
     byId("bar").max = total || 1;
     byId("bar").value = count;
-    byId("count").textContent = total ? count+" of "+total+" scheduled "+(total === 1 ? "dose" : "doses")+" marked taken · "+skipped+" missed · "+(total-count-skipped)+" unmarked" : "Add a daily schedule to track doses.";
+    byId("count").textContent = total ? count+" of "+total+" scheduled "+(total === 1 ? "dose" : "doses")+" marked taken · "+skipped+" missed · "+(total-count-skipped)+" unmarked" : "No doses scheduled today.";
     remind();
   }
 
