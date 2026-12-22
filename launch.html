@@ -15,7 +15,7 @@
     main{width:min(31rem,92%);margin:clamp(1.5rem,10vh,7rem) auto 2rem;text-align:center}
     section{background:white;border:1px solid #d5e2e7;border-radius:1.4rem;overflow:hidden;box-shadow:0 12px 40px #14364c0d}
     .art{background:linear-gradient(115deg,#104c68,#116a7c);display:grid;place-items:center}
-    svg{width:100%;max-height:11rem;display:block}
+    .art svg{width:100%;max-height:11rem;display:block}
     .body{padding:clamp(1.25rem,5vw,2.25rem)}
     h1{font-size:clamp(1.4rem,5vw,1.8rem);line-height:1.25;letter-spacing:-.035em;margin:0 auto .8rem}
     p{color:#486276;margin:0 auto;max-width:36ch}
@@ -28,10 +28,20 @@
     a:focus-visible{outline:3px solid #165fc4;outline-offset:3px}
     main>a{margin-top:.75rem}
     #error a{background:#006d65;color:white;border-radius:.65rem;text-decoration:none;margin-top:1.25rem}
-  </style>
+  
+header .brand{display:inline-flex;align-items:center;gap:.55rem;font-size:1.5rem;line-height:1;letter-spacing:-.055em}
+header .brand>span{color:#142f44}
+header .brand span span{color:#00746c}
+header .brand svg{width:2.5rem;height:2.5rem;flex:none}
+header nav,header>div{min-height:4.5rem}
+@media(max-width:24rem){header .brand{font-size:1.25rem;gap:.35rem}header .brand svg{width:2rem;height:2rem}header small{font-size:.83rem}}
+</style>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2048%22%20width%3D%2240%22%20height%3D%2240%22%20aria-hidden%3D%22true%22%3E%3Crect%20width%3D%2248%22%20height%3D%2248%22%20rx%3D%2214%22%20fill%3D%22%2310566d%22%2F%3E%0A%3Cpath%20d%3D%22M10%2033V15a2%202%200%200%201%203.6-1.2L24%2028l10.4-14.2A2%202%200%200%201%2038%2015v18%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%224.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%0A%3Cpath%20d%3D%22M18.5%2031.5%2024%2037%2035%2022%22%20fill%3D%22none%22%20stroke%3D%22%2372ebce%22%20stroke-width%3D%224%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E">
 </head>
 <body>
-  <header><div><strong>Med<span>Track</span></strong><small>Patient Sign-In</small></div></header>
+  <header><div><strong class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><rect width="48" height="48" rx="14" fill="#10566d"/>
+<path d="M10 33V15a2 2 0 0 1 3.6-1.2L24 28l10.4-14.2A2 2 0 0 1 38 15v18" fill="none" stroke="white" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M18.5 31.5 24 37 35 22" fill="none" stroke="#72ebce" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg><span>Med<span>Track</span></span></strong><small>Patient Login</small></div></header>
   <main>
     <section aria-labelledby="title">
       <div class="art" aria-hidden="true">
