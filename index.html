@@ -116,7 +116,7 @@ details label {display:block;margin-top:1rem}
 .storage #remember {width:1.25rem;min-height:1.25rem;accent-color:#006d65}
 #record .storage p {margin:0}
 #record .patient {padding:1rem 1.25rem}
-@media(min-width:52rem){#record #identity {grid-template-columns:2fr 1.3fr 1fr 1fr 1fr .7fr}}
+@media(min-width:52rem){#record #identity {grid-template-columns:2fr 1.3fr .85fr 1fr 1fr 1fr}}
 #next {color:#00675c}
 #record .metric {text-align:center}
 #diagnoses {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.75rem}
@@ -146,10 +146,10 @@ details label {display:block;margin-top:1rem}
   <section class="panel patient"><h2>Patient Information</h2><dl id="identity">
     <div><dt>Name</dt><dd id="name"></dd></div>
     <div><dt>Birth Date</dt><dd id="birth"></dd></div>
+    <div><dt>Age</dt><dd id="age"></dd></div>
+    <div><dt>Gender</dt><dd id="gender"></dd></div>
     <div><dt>Weight</dt><dd id="weight">Loading…</dd></div>
     <div><dt>Height</dt><dd id="height">Loading…</dd></div>
-    <div><dt>Gender</dt><dd id="gender"></dd></div>
-    <div><dt>Age</dt><dd id="age"></dd></div>
   </dl>
   </section>
 <section class="panel storage">
