@@ -127,8 +127,8 @@ details label {display:block;margin-top:1rem}
 #known button {overflow-wrap:anywhere;max-width:100%;text-align:left}
 #record #diagnosisHelp {margin:0 0 .4rem}
 #diagnosisWarning:empty {display:none}
-#conditionChoice {width:100%;min-width:0;max-width:100%;font:inherit;color:#123e53;background:white;border:1px solid #92afbc;border-radius:.55rem;min-height:46px;padding:.5rem}
-#conditionChoice:focus-visible {outline:3px solid #00746c;outline-offset:3px}
+#conditionChoice,#route {width:100%;min-width:0;max-width:100%;font:inherit;color:#123e53;background:white;border:1px solid #92afbc;border-radius:.55rem;min-height:46px;padding:.5rem}
+#conditionChoice:focus-visible,#route:focus-visible {outline:3px solid #00746c;outline-offset:3px}
 #editor label {min-width:0;grid-template-columns:minmax(0,1fr)}
 </style>
 </head>
@@ -212,10 +212,41 @@ details label {display:block;margin-top:1rem}
     <label id="conditionEntry" hidden><span id="entryLabel">Selected Diagnoses</span><textarea id="diagnosis" maxlength="1200" autocomplete="off" aria-describedby="diagnosisHelp"></textarea></label>
     <small id="conditionHint" hidden>Use one line per diagnosis. Delete a line to remove it.</small>
     <div id="known"></div>
-    <label>Dose Including Unit<input id="dose" required maxlength="60" autocomplete="off"></label>
-    <label>Route (required)<input id="route" required maxlength="50" autocomplete="off"></label>
+    <label>Strength (required)
+      <small>How much medicine is in each tablet, capsule or amount of liquid? Copy the strength from the label.</small>
+      <input id="strength" required maxlength="150" autocomplete="off" placeholder="Example: 250 mg per tablet">
+    </label>
+    <label>Dose (required)
+      <small>How much do you take at one time? Include the unit from your instructions.</small>
+      <input id="dose" required maxlength="60" autocomplete="off" placeholder="Example: 2 tablets">
+    </label>
+    <label>Route (required)
+      <select id="route" required aria-describedby="routeHelp">
+        <option value="">Choose how the medicine is taken…</option>
+        <option value="Oral">Oral — By mouth, swallowed</option>
+        <option value="Sublingual">Sublingual — Under the tongue</option>
+        <option value="Buccal">Buccal — Between the cheek and gum</option>
+        <option value="Inhaled">Inhaled — Breathed into the lungs</option>
+        <option value="Nasal">Nasal — Into the nose</option>
+        <option value="Topical">Topical — Applied to the skin</option>
+        <option value="Transdermal">Transdermal — Through the skin, often with a patch</option>
+        <option value="Ophthalmic">Ophthalmic — Into the eye</option>
+        <option value="Otic">Otic — Into the ear</option>
+        <option value="Subcutaneous">Subcutaneous — Injected under the skin</option>
+        <option value="Intramuscular">Intramuscular — Injected into a muscle</option>
+        <option value="Intravenous">Intravenous — Given into a vein</option>
+        <option value="Rectal">Rectal — Into the rectum</option>
+        <option value="Vaginal">Vaginal — Into the vagina</option>
+        <option value="Feeding tube">Feeding tube — Through a feeding tube</option>
+        <option value="__other">Other — Enter the route on your label</option>
+      </select>
+      <small id="routeHelp">Select the route on your medication label. If unsure, check with your pharmacist.</small>
+    </label>
+    <label id="customRouteLabel" hidden>Other Route (required)
+      <input id="customRoute" maxlength="150" autocomplete="off">
+    </label>
     <details id="optional"><summary>Prescription and Supply Details (optional)</summary>
-      <label>Strength and Dosage Form<input id="strength" maxlength="150" autocomplete="off" ></label>
+      <label>Dosage Form<input id="dosageForm" maxlength="100" autocomplete="off" placeholder="Example: tablet"></label>
 <label>Treatment Duration<input id="duration" maxlength="150" autocomplete="off" ></label>
 <label>Additional Instructions<input id="instructions" maxlength="150" autocomplete="off" ></label>
 <label>Prescriber and Contact<input id="prescriber" maxlength="150" autocomplete="off" ></label>
@@ -357,7 +388,7 @@ function dashboard(client) {
   const list = Array.isArray(saved) ? saved : saved.list || [];
   const history = saved.history || {};
   const form = byId("editor");
-  const labels = {"strength":"Strength and Dosage Form","duration":"Treatment Duration","instructions":"Additional Instructions","prescriber":"Prescriber and Contact","quantity":"Quantity Dispensed","dispensed":"Dispensing Date","supply":"Days of Supply"};
+  const labels = {"dosageForm":"Dosage Form","duration":"Treatment Duration","instructions":"Additional Instructions","prescriber":"Prescriber and Contact","quantity":"Quantity Dispensed","dispensed":"Dispensing Date","supply":"Days of Supply"};
   const notesKey = key+"-notes";
   const notes = saved.notes || JSON.parse(sessionStorage.getItem(notesKey) || "{}");
   for (const id of ["conditions","allergies"]) {
@@ -480,13 +511,41 @@ function dashboard(client) {
     byId("times").append(label);
   }
 
+  // Read the selected route and display its plain-language meaning even on a narrow screen.
+  // Other lets patients enter a route exactly as written on their medication label.
+  const routes = {"Oral":"By mouth, swallowed","Sublingual":"Under the tongue","Buccal":"Between the cheek and gum","Inhaled":"Breathed into the lungs","Nasal":"Into the nose","Topical":"Applied to the skin","Transdermal":"Through the skin, often with a patch","Ophthalmic":"Into the eye","Otic":"Into the ear","Subcutaneous":"Injected under the skin","Intramuscular":"Injected into a muscle","Intravenous":"Given into a vein","Rectal":"Into the rectum","Vaginal":"Into the vagina","Feeding tube":"Through a feeding tube"};
+  const picker = byId("route");
+  const custom = byId("customRoute");
+  function showRoute() {
+    const other = picker.value === "__other";
+    byId("customRouteLabel").hidden = !other;
+    custom.required = other;
+    custom.disabled = !other;
+    byId("routeHelp").textContent = other ? "Enter the route as written on your label." :
+      routes[picker.value] || "Select the route on your medication label. If unsure, check with your pharmacist.";
+  }
+  picker.onchange = () => {
+    showRoute();
+    if (custom.required) custom.focus();
+  };
+
+  // Show the dose per occasion separately from the strength on the package.
+  function directions(med) {
+    const meaning = Object.hasOwn(routes,med.route) ? " ("+routes[med.route].toLowerCase()+")" : "";
+    return "Strength: "+(med.strength || "Not entered")+" · Dose: "+med.dose+" · Route: "+med.route+meaning;
+  }
+
   // Fill the form from the selected entry or show blank fields for a new one.
   function edit(med) {
     editing = med;
+    const previous = med?.route || "";
+    picker.value = !previous || Object.hasOwn(routes,previous) ? previous : "__other";
+    custom.value = picker.value === "__other" ? previous : "";
+    showRoute();
     showEntry(!!med?.diagnosis);
     byId("stock").value = med?.stock ?? "";
     byId("optional").open = false;
-    for (const field of ["drug","diagnosis","dose","route","refill","strength","duration","instructions","prescriber","quantity","dispensed","supply"]) byId(field).value = med?.[field] || "";
+    for (const field of ["drug","diagnosis","dose","dosageForm","refill","strength","duration","instructions","prescriber","quantity","dispensed","supply"]) byId(field).value = med?.[field] || "";
     byId("times").replaceChildren();
     (med?.times || [""]).forEach(addTime);
     byId("warning").textContent = "";
@@ -512,16 +571,22 @@ function dashboard(client) {
     render();
   }
 
-  // Read the entered name, diagnoses, dose, route and times. Reject duplicate dose times.
+  // Read the entered name, diagnoses, strength, dose, route and times. Reject duplicate dose times.
   // Keep check marks only for unchanged doses at the same time.
   function submit(event) {
     event.preventDefault();
     const drug = byId("drug").value.trim();
     const dose = byId("dose").value.trim();
-    const route = byId("route").value.trim();
+    const strength = byId("strength").value.trim();
+    const route = (picker.value === "__other" ? custom.value : picker.value).trim();
     if (!route) {
       byId("warning").textContent = "Enter the medication route before saving.";
-      byId("route").focus();
+      (picker.value === "__other" ? custom : picker).focus();
+      return;
+    }
+    if (!strength) {
+      byId("warning").textContent = "Enter the strength from your medication label.";
+      byId("strength").focus();
       return;
     }
     const diagnosis = diagnoses(byId("diagnosis").value).join("\n");
@@ -545,7 +610,7 @@ function dashboard(client) {
     if (editing && editing.drug === drug && editing.dose === dose && editing.route === route) {
       for (const t of times) if (editing.missed?.[t]) missed[t] = editing.missed[t];
     }
-    const entry = {drug,diagnosis,dose,route,times,taken,missed,refill:byId("refill").value};
+    const entry = {drug,diagnosis,strength,dose,route,times,taken,missed,refill:byId("refill").value};
     const stock = byId("stock").value;
     entry.stock = stock === "" ? null : Number(stock);
     entry.used = stock === String(editing?.stock) ? editing?.used || {} : {};
@@ -675,7 +740,7 @@ function dashboard(client) {
       const info = element("div","");
       const n = med.times.length;
       const frequency = n === 1 ? "Once daily" : n === 2 ? "Twice daily" : n+" times daily";
-      info.append(element("b",med.drug),indication(med),element("small",[med.dose,frequency,med.route].filter(Boolean).join(" · ")));
+      info.append(element("b",med.drug),indication(med),element("small",directions(med)+" · "+frequency));
       for (const field of Object.keys(labels)) {
         if (med[field]) info.append(element("small",labels[field]+" · "+(field === "dispensed" ? displayDate(med[field]) : med[field])));
       }
@@ -704,7 +769,7 @@ function dashboard(client) {
       const li = element("li","");
       li.className = "line";
       const info = element("div","");
-      info.append(element("b",med.drug+" "+med.dose),indication(med),element("small",clock));
+      info.append(element("b",med.drug),indication(med),element("small",clock),element("small",directions(med)));
       if ((taken || missed) && med.logged?.[time]) info.append(element("small","Marked at "+new Date(med.logged[time]).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})));
       const button = element("button",taken ? "Taken · Undo" : missed ? "Missed · Undo" : "Mark Taken",() => {
         if (today() !== day) return render();
