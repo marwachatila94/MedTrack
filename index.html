@@ -334,7 +334,9 @@ function dateOf(item) {
 function quantity(item) {
   const q = item?.valueQuantity;
   if (q?.value == null) return null;
-  return {number:(q.comparator || "") + q.value, unit:q.unit || q.code || ""};
+  // Round the displayed weight or height without changing the original FHIR value.
+  const display = new Intl.NumberFormat("en-US", {maximumFractionDigits:2, useGrouping:false}).format(q.value);
+  return {number:(q.comparator || "") + display, unit:q.unit || q.code || ""};
 }
 
 // Request only the signed-in patient’s weight and height for the patient card.
