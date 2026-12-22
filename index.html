@@ -74,7 +74,7 @@ main,nav {width:min(60rem,92%)}
 #record .panel small {color:#486276;line-height:1.55}
 #record .patient {background:#115a73;color:white;border:0}
 #record .patient dt {color:#c6eaf9}
-#record #identity {grid-template-columns:2fr 1fr 1.4fr .8fr;align-items:baseline}
+#record #identity {grid-template-columns:1.7fr 1.25fr 1fr 1fr;align-items:baseline}
 #record #identity div:first-child {grid-column:auto}
 #record .panel li {border-color:#dae6eb}
 #record .panel li>div:first-child {flex:1 1 11rem;min-width:0}
@@ -107,6 +107,9 @@ button:hover,.panel .secondary:hover {background:#e2f6f1}
 textarea {display:block;width:100%;resize:vertical;min-height:5rem;border:1px solid #92afbc;border-radius:.6rem;padding:.7rem;font:inherit}
 details label {display:block;margin-top:1rem}
 #optional {margin:1rem 0}
+#record .patient #identity small {color:#deeff6}
+#identity dd {overflow-wrap:anywhere}
+@media(max-width:42rem){#record #identity div:nth-child(2){grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -122,8 +125,10 @@ details label {display:block;margin-top:1rem}
 <section id="record" aria-label="Patient details" hidden>
   <section class="panel patient"><h2>Patient Information</h2><dl id="identity">
     <div><dt>Name</dt><dd id="name"></dd></div>
-    <div><dt>Gender</dt><dd id="gender"></dd></div>
     <div><dt>Birth date</dt><dd id="birth"></dd></div>
+    <div><dt>Weight</dt><dd id="weight">Loading…</dd></div>
+    <div><dt>Height</dt><dd id="height">Loading…</dd></div>
+    <div><dt>Gender</dt><dd id="gender"></dd></div>
     <div><dt>Age</dt><dd id="age"></dd></div>
   </dl>
   </section>
@@ -133,7 +138,7 @@ details label {display:block;margin-top:1rem}
   <form id="editor" hidden>
     <label>Medication name<input id="drug" required maxlength="100" autocomplete="off"></label>
     <label>Dose including unit<input id="dose" required maxlength="60" autocomplete="off"></label>
-    <label>Route (optional)<input id="route" maxlength="50" autocomplete="off"></label>
+    <label>Route (required)<input id="route" required maxlength="50" autocomplete="off"></label>
     <details id="optional"><summary>Prescription and supply details (optional)</summary>
       <label>Strength and dosage form<input id="strength" maxlength="150" autocomplete="off" ></label>
 <label>Treatment duration<input id="duration" maxlength="150" autocomplete="off" ></label>
@@ -171,7 +176,7 @@ details label {display:block;margin-top:1rem}
 <script>
 const missing = "Not recorded";
 const loinc = "http://loinc.org";
-const codes = ["8302-2","85354-9","8480-6","8462-4","2085-9","13457-7"];
+const codes = ["29463-7","8302-2","85354-9","8480-6","8462-4","2085-9","13457-7"];
 
 // Look up a page element by its id so each field appears under its own label.
 function byId(id) {
@@ -259,7 +264,7 @@ function row(label, value, date) {
   byId("results").append(group);
 }
 
-// Search every page of Observation results for this patient's six LOINC codes.
+// Search every page of Observation results for this patient's seven LOINC codes.
 // Sort by measurement or issue time so the first match is the latest for each row.
 async function results(client) {
   const id = client.patient.id;
@@ -285,6 +290,20 @@ async function results(client) {
     row(label, q ? (q.number+" "+q.unit).trim() : missing, dateOf(item));
   }
 
+  // Show the latest weight and height quantities and their dates next to the patient's name.
+  function measurement(id,code) {
+    const item = latest(code);
+    const q = quantity(item);
+    const field = byId(id);
+    field.textContent = q ? (q.number+" "+q.unit).trim() : missing;
+    if (q && dateOf(item)) {
+      const date = document.createElement("small");
+      date.textContent = displayDate(dateOf(item));
+      field.append(date);
+    }
+  }
+  measurement("weight","29463-7");
+  measurement("height","8302-2");
   single("Height","8302-2");
   row("Blood pressure", ...pressure(latest, items));
   single("HDL","2085-9");
@@ -381,6 +400,11 @@ function dashboard(client) {
     const drug = byId("drug").value.trim();
     const dose = byId("dose").value.trim();
     const route = byId("route").value.trim();
+    if (!route) {
+      byId("warning").textContent = "Enter the medication route before saving.";
+      byId("route").focus();
+      return;
+    }
     const times = Array.from(form.querySelectorAll("input[type=time]"),i => i.value).sort();
     if (!drug || !dose || new Set(times).size !== times.length ||
         list.some(m => m !== editing && m.drug.toLowerCase() === drug.toLowerCase() &&
@@ -558,6 +582,7 @@ async function start() {
   try {
     await results(client);
   } catch {
+    byId("weight").textContent = byId("height").textContent = "Unavailable";
     byId("status").textContent = "We couldn’t load your recent results. Please sign out and sign in again.";
   }
 }
