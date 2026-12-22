@@ -127,6 +127,9 @@ details label {display:block;margin-top:1rem}
 #known button {overflow-wrap:anywhere;max-width:100%;text-align:left}
 #record #diagnosisHelp {margin:0 0 .4rem}
 #diagnosisWarning:empty {display:none}
+#conditionChoice {width:100%;min-width:0;max-width:100%;font:inherit;color:#123e53;background:white;border:1px solid #92afbc;border-radius:.55rem;min-height:46px;padding:.5rem}
+#conditionChoice:focus-visible {outline:3px solid #00746c;outline-offset:3px}
+#editor label {min-width:0;grid-template-columns:minmax(0,1fr)}
 </style>
 </head>
 <body>
@@ -171,8 +174,43 @@ details label {display:block;margin-top:1rem}
   <small id="notice">Daily reminders appear while this dashboard is open. Changes do not update your medical record.</small>
   <form id="editor" hidden>
     <label>Medication Name<input id="drug" required maxlength="100" autocomplete="off"></label>
-    <label>Diagnosis (required)<textarea id="diagnosis" required maxlength="1200" autocomplete="off" aria-describedby="diagnosisHelp"></textarea></label>
-    <small id="diagnosisHelp">What condition is this medication for? Enter one diagnosis per line or select a condition below. If you’re unsure, enter “Unknown” and confirm with your prescriber.</small>
+    <label>Diagnosis (required)
+      <select id="conditionChoice" aria-describedby="diagnosisHelp">
+        <option value="">Choose a condition…</option>
+        <option>Acid reflux (GERD)</option>
+        <option>Allergic rhinitis</option>
+        <option>Anemia</option>
+        <option>Anxiety</option>
+        <option>Asthma</option>
+        <option>Atrial fibrillation</option>
+        <option>Chronic kidney disease</option>
+        <option>Chronic obstructive pulmonary disease (COPD)</option>
+        <option>Coronary artery disease</option>
+        <option>Depression</option>
+        <option>Eczema</option>
+        <option>Epilepsy</option>
+        <option>Gout</option>
+        <option>Heart failure</option>
+        <option>High blood pressure (hypertension)</option>
+        <option>High cholesterol</option>
+        <option>Hyperthyroidism</option>
+        <option>Hypothyroidism</option>
+        <option>Insomnia</option>
+        <option>Migraine</option>
+        <option>Osteoarthritis</option>
+        <option>Osteoporosis</option>
+        <option>Parkinson’s disease</option>
+        <option>Psoriasis</option>
+        <option>Rheumatoid arthritis</option>
+        <option>Type 1 diabetes</option>
+        <option>Type 2 diabetes</option>
+        <option value="Unknown">Unknown — confirm with prescriber</option>
+        <option value="custom">Other</option>
+      </select>
+    </label>
+    <small id="diagnosisHelp">Choose one or more conditions. Select Other to enter a diagnosis yourself.</small>
+    <label id="conditionEntry" hidden><span id="entryLabel">Selected Diagnoses</span><textarea id="diagnosis" maxlength="1200" autocomplete="off" aria-describedby="diagnosisHelp"></textarea></label>
+    <small id="conditionHint" hidden>Use one line per diagnosis. Delete a line to remove it.</small>
     <div id="known"></div>
     <label>Dose Including Unit<input id="dose" required maxlength="60" autocomplete="off"></label>
     <label>Route (required)<input id="route" required maxlength="50" autocomplete="off"></label>
@@ -361,6 +399,35 @@ function dashboard(client) {
     return [...names.values()];
   }
 
+  // Reveal the editable list for a saved diagnosis or a new manual entry.
+  function showEntry(visible,custom=false) {
+    byId("conditionEntry").hidden = !visible;
+    byId("conditionHint").hidden = !visible;
+    byId("entryLabel").textContent = custom ? "Enter Other Diagnosis" : "Selected Diagnoses";
+    byId("conditionChoice").value = "";
+  }
+
+  // Append a dropdown or saved choice without duplicating an existing condition.
+  // Other opens a blank line for typing and is never stored as a diagnosis.
+  function addDiagnosis(name) {
+    const field = byId("diagnosis");
+    const current = diagnoses(field.value);
+    if (name) current.push(name);
+    const next = diagnoses(current.join("\n")).join("\n");
+    showEntry(true,!name);
+    byId("warning").textContent = "";
+    if (next.length > 1200) byId("warning").textContent = "The diagnosis field is full.";
+    else field.value = next + (!name && next && next.length < 1200 ? "\n" : "");
+    field.focus();
+    field.setSelectionRange(field.value.length,field.value.length);
+  }
+
+  // Read the selected condition and reset the picker for another selection.
+  byId("conditionChoice").onchange = () => {
+    const choice = byId("conditionChoice").value;
+    if (choice) addDiagnosis(choice === "custom" ? "" : choice);
+  };
+
   // Group the patient's own entries with their linked medications. Nothing
   // is inferred from a drug name or requested from a FHIR Condition resource.
   function showDiagnoses() {
@@ -383,13 +450,7 @@ function dashboard(client) {
       const item = element("li","");
       item.append(element("b",name),element("small",drugs.size ? [...drugs].join(" · ") : "No medication linked"));
       summary.append(item);
-      choices.append(element("button","+ "+name,() => {
-        const field = byId("diagnosis");
-        const next = diagnoses(field.value+"\n"+name).join("\n");
-        if (next.length <= 1200) field.value = next;
-        else byId("warning").textContent = "The diagnosis field is full.";
-        field.focus();
-      }));
+      choices.append(element("button","+ "+name,() => addDiagnosis(name)));
     }
     if (!groups.size) summary.append(element("li","No diagnoses entered yet. Add one with a medication or under Other Conditions."));
     byId("diagnosisWarning").textContent = missing.length ? "Diagnosis to confirm: "+missing.join(", ")+". Edit the medication to update it." : "";
@@ -422,6 +483,7 @@ function dashboard(client) {
   // Fill the form from the selected entry or show blank fields for a new one.
   function edit(med) {
     editing = med;
+    showEntry(!!med?.diagnosis);
     byId("stock").value = med?.stock ?? "";
     byId("optional").open = false;
     for (const field of ["drug","diagnosis","dose","route","refill","strength","duration","instructions","prescriber","quantity","dispensed","supply"]) byId(field).value = med?.[field] || "";
@@ -465,7 +527,7 @@ function dashboard(client) {
     const diagnosis = diagnoses(byId("diagnosis").value).join("\n");
     if (!diagnosis) {
       byId("warning").textContent = "Enter the diagnosis for this medication.";
-      byId("diagnosis").focus();
+      byId(byId("conditionEntry").hidden ? "conditionChoice" : "diagnosis").focus();
       return;
     }
     const times = Array.from(form.querySelectorAll("input[type=time]"),i => i.value).sort();
