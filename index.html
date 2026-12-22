@@ -139,13 +139,25 @@ details label {display:block;margin-top:1rem}
 #dayPlan label:has(:checked) {background:#def4ef;color:#075f57}
 #dayPlan small {margin:.65rem 0}
 #record .days {display:block;font-weight:650;font-size:.93rem;color:#174963;margin:.3rem 0}
+#qr {display:block;width:min(100%,21rem);height:auto;margin:1rem auto;image-rendering:pixelated}
+#sharePanel .line {margin:.8rem 0}
+#sharePanel #consent {width:1.25rem;min-height:1.25rem;vertical-align:middle;accent-color:#006d65}
+#sharePanel #publish {background:#006d65;color:white;margin-top:1rem}
+#sharePanel #publish:disabled {background:#536b75;cursor:not-allowed}
+#shareUrl {display:block;width:100%;margin:.4rem 0}
+.summary {background:#f1f7f9;padding:1rem;border-radius:.8rem;margin:1rem 0;overflow-wrap:anywhere}
+.summary p {border-top:1px solid #cddde3;padding:.75rem 0}
+.summary span {display:block}
+#record .summary h3,.summary h3 {margin:0}
+#shareStatus {font-weight:600}
 </style>
 </head>
 <body>
 <header><nav aria-label="Account"><strong>Med<span>Track</span></strong>
 <a id="sign-out" href="./" hidden>Sign Out</a></nav></header>
 <main>
-<h1>My Medications</h1>
+<h1 id="pageTitle">My Medications</h1>
+<section id="viewer" class="card" hidden><b>SMART Sandbox · Demo Only</b><div class="summary" id="snapshot"></div><p>This is a patient-entered snapshot, not a verified prescription. Times are in the sender’s local time.</p></section>
 <p id="error" role="alert"></p>
 <section class="card" id="signed-out" aria-label="Patient access" hidden>
   <p>Plan your daily medications, track doses and see refill reminders. Sign in to open your personal dashboard.</p>
@@ -283,6 +295,26 @@ details label {display:block;margin-top:1rem}
   </form>
   <ul id="meds"></ul>
 </section>
+<section class="panel" id="sharePanel" aria-labelledby="shareTitle">
+  <div class="line"><h2 id="shareTitle">Medication Summary</h2><button id="reviewButton">Preview Summary</button></div>
+  <small>Review your plan before creating a QR code and SMART Health Link. For fictional sandbox data only.</small>
+  <div id="review" hidden>
+    <div class="summary" id="preview"></div>
+    <div id="consentBlock">
+      <p>Only the snapshot above will be encrypted in your browser and uploaded to the public demo service at api.vaxx.link. Check any free-text instructions for private details.</p>
+      <p><b>Anyone with the QR code or link can read this snapshot without signing in.</b> The link has no set expiry. Hiding it or signing out does not revoke it.</p>
+      <p><label><input id="consent" type="checkbox" autocomplete="off"> I confirm this is fictional data only and agree to upload this encrypted snapshot.</label></p>
+      <button id="publish" disabled>Create QR Code and SMART Health Link</button>
+    </div>
+    <div id="shared" hidden>
+      <img id="qr" alt="Scan to open the shared medication summary">
+      <label>SMART Health Link<input readonly id="shareUrl" autocomplete="off"></label>
+      <div class="line"><button id="copySummary">Copy Link</button><a id="openSummary" target="_blank" rel="noopener noreferrer">Open Summary</a></div>
+    </div>
+    <button id="hideSummary">Hide Summary</button>
+  </div>
+  <p role="status" id="shareStatus"></p>
+</section>
 <div class="split">
   <section class="panel"><h2>Today’s Medication Schedule</h2><small id="today"></small><h3>Next Scheduled Dose</h3><b id="next"></b><p id="reminders" role="status"></p><ul id="schedule"></ul></section>
   <section class="panel metric"><h2>Medication Adherence</h2><p>Today’s manual schedule</p>
@@ -300,6 +332,7 @@ details label {display:block;margin-top:1rem}
 <p id="status" role="status">Loading your record…</p>
 <noscript>Please enable JavaScript to open your record.</noscript>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" crossorigin="anonymous" integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k" async></script>
 <script>
 const missing = "Not recorded";
 const loinc = "http://loinc.org";
@@ -396,6 +429,202 @@ async function loadMeasurements(client) {
 
 // Keep manual entries separate for each SMART server and patient in this tab.
 // No medication details are requested from or sent to FHIR.
+// Encode bytes for SMART Health Link payloads and compact JWE files.
+function encodeBytes(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/=/g,"").replace(/\+/g,"-").replace(/\//g,"_");
+}
+
+// Read URL-safe base64 data from the QR payload or encrypted summary.
+function decodeBytes(value) {
+  return Uint8Array.from(atob(value.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
+}
+
+const demoHost = "https://api.vaxx.link/api/shl";
+const utf8 = new TextEncoder();
+
+// Build a local FHIR collection from the displayed name and manual medication plan.
+// This export does not read or write MedicationStatement resources on the EHR.
+function summaryBundle(name,meds) {
+  const patient = "urn:uuid:"+crypto.randomUUID();
+  const entry = [{fullUrl:patient,resource:{resourceType:"Patient",name:[{text:name}]}}];
+  for (const m of meds) {
+    const days = ["Su","M","T","W","Th","F","Sa"];
+    const schedule = m.days?.length && m.days.length<7 ? m.days.map(d=>days[d]).join(", ") : "Everyday";
+    const details = ["Strength: "+(m.strength || "Not entered"),"Dose: "+m.dose,"Route: "+m.route,
+      schedule+" at "+m.times.join(", ")+" (local time)",m.duration,m.instructions].filter(Boolean).join(" · ");
+    entry.push({fullUrl:"urn:uuid:"+crypto.randomUUID(),resource:{
+      resourceType:"MedicationStatement",status:"active",subject:{reference:patient},
+      informationSource:{reference:patient},medicationCodeableConcept:{text:[m.drug,m.dosageForm].filter(Boolean).join(" · ")},
+      dosage:[{text:details,route:{text:m.route}}]
+    }});
+  }
+  return {resourceType:"Bundle",type:"collection",timestamp:new Date().toISOString(),entry};
+}
+
+// Use the same text-only preview for the sender and recipient. Exclude diagnoses,
+// health notes, identifiers from the EHR, refill counts and check-in history.
+function showSummary(bundle,target) {
+  const [person,...meds] = bundle.entry;
+  target.replaceChildren();
+  const title = document.createElement("h3");
+  title.textContent = person.resource.name[0].text;
+  const date = document.createElement("small");
+  date.textContent = "Patient-entered plan · "+new Date(bundle.timestamp).toLocaleString();
+  target.append(title,date);
+  for (const item of meds) {
+    const line = document.createElement("p");
+    const drug = document.createElement("b");
+    drug.textContent = item.resource.medicationCodeableConcept.text;
+    const details = document.createElement("span");
+    details.textContent = item.resource.dosage[0].text;
+    line.append(drug,details);
+    target.append(line);
+  }
+}
+
+// Encrypt one snapshot locally with a fresh key and upload only the compact JWE.
+// The key travels in the link fragment and is not sent to the demo host.
+async function publishSummary(bundle) {
+  const key = crypto.getRandomValues(new Uint8Array(32));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const header = encodeBytes(utf8.encode(JSON.stringify({alg:"dir",enc:"A256GCM",cty:"application/fhir+json"})));
+  const aes = await crypto.subtle.importKey("raw",key,"AES-GCM",false,["encrypt"]);
+  const sealed = new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv,additionalData:utf8.encode(header)},aes,utf8.encode(JSON.stringify(bundle))));
+  const file = [header,"",encodeBytes(iv),encodeBytes(sealed.slice(0,-16)),encodeBytes(sealed.slice(-16))].join(".");
+  const response = await fetch(demoHost,{method:"POST",redirect:"error",headers:{"Content-Type":"application/json"},body:"{}"});
+  if (!response.ok) throw Error("Demo host unavailable");
+  const data = await response.json();
+  if (!/^[A-Za-z0-9_-]+$/.test(data.id || "") || !data.managementToken) throw Error("Missing link details");
+  const url = demoHost+"/"+data.id;
+  const upload = await fetch(url+"/file",{method:"POST",redirect:"error",headers:{"Content-Type":"application/fhir+json",Authorization:"Bearer "+data.managementToken},body:file});
+  if (!upload.ok) throw Error("File upload failed");
+  return "shlink:/"+encodeBytes(utf8.encode(JSON.stringify({url,key:encodeBytes(key),label:"MedTrack Medication Summary"})));
+}
+
+// Read only a MedTrack demo link. Fetch the encrypted file from the allowlisted
+// host, authenticate it in this browser and return the medication summary.
+async function readSummary(link) {
+  const payload = JSON.parse(new TextDecoder().decode(decodeBytes(link.slice(8))));
+  if (!payload.url.startsWith(demoHost+"/") || !/^[A-Za-z0-9_-]+$/.test(payload.url.slice(demoHost.length+1))) throw Error();
+  const response = await fetch(payload.url,{method:"POST",redirect:"error",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({recipient:"MedTrack demo viewer",embeddedLengthMax:1000000})});
+  if (!response.ok) throw Error();
+  const [file] = (await response.json()).files;
+  let token = file.embedded;
+  if (!token) {
+    const url = new URL(file.location);
+    if (url.origin !== new URL(demoHost).origin) throw Error();
+    token = await (await fetch(url,{redirect:"error"})).text();
+  }
+  const [header,empty,iv,cipher,tag] = token.split(".");
+  const meta = JSON.parse(new TextDecoder().decode(decodeBytes(header)));
+  if (empty || meta.alg!=="dir" || meta.enc!=="A256GCM" || decodeBytes(tag).length!==16) throw Error();
+  const aes = await crypto.subtle.importKey("raw",decodeBytes(payload.key),"AES-GCM",false,["decrypt"]);
+  const bytes = new Uint8Array([...decodeBytes(cipher),...decodeBytes(tag)]);
+  const clear = await crypto.subtle.decrypt({name:"AES-GCM",iv:decodeBytes(iv),additionalData:utf8.encode(header)},aes,bytes);
+  return JSON.parse(new TextDecoder().decode(clear));
+}
+
+// Show a QR and copyable viewer link only after the patient reviews the snapshot
+// and explicitly confirms this one synthetic-data upload.
+function setupSharing(list,server) {
+  const status = byId("shareStatus");
+  const create = byId("publish");
+  const consent = byId("consent");
+  const link = byId("shareUrl");
+  let preview;
+  let version = 0;
+
+  // Clear the old QR when the patient edits a plan or dismisses the sharing panel.
+  // This hides the link locally and cannot revoke copies already shared.
+  function resetShare() {
+    version++;
+    preview = null;
+    byId("review").hidden = true;
+    byId("shared").hidden = true;
+    byId("preview").replaceChildren();
+    byId("qr").removeAttribute("src");
+    link.value = "";
+    byId("openSummary").removeAttribute("href");
+    consent.checked = false;
+    create.disabled = true;
+    status.textContent = "";
+  }
+  byId("reviewButton").onclick = () => {
+    resetShare();
+    if (!list.length) {
+      status.textContent = "Add a medication to your plan first.";
+      return;
+    }
+    preview = summaryBundle(byId("name").textContent,list);
+    showSummary(preview,byId("preview"));
+    byId("review").hidden = false;
+    byId("consentBlock").hidden = !server.startsWith("https://launch.smarthealthit.org/");
+    if (byId("consentBlock").hidden) status.textContent = "Sharing is available only in the SMART Health IT sandbox.";
+  };
+  consent.onchange = () => {create.disabled = !consent.checked;};
+  create.onclick = async () => {
+    if (!preview || !consent.checked || byId("consentBlock").hidden) return;
+    consent.checked = false;
+    create.disabled = true;
+    const request = ++version;
+    byId("consentBlock").hidden = true;
+    status.textContent = "Encrypting and creating your demo link…";
+    try {
+      const shl = await publishSummary(preview);
+      if (version !== request) return;
+      link.value = new URL("index.html",location.href).href+"#"+shl;
+      byId("shared").hidden = false;
+      byId("openSummary").href = link.value;
+      status.textContent = "Snapshot created. Changes to your plan will not update this link.";
+      try {
+        const code = qrcode(0,"M");
+        code.addData(link.value);
+        code.make();
+        byId("qr").src = code.createDataURL(6,24);
+        byId("qr").hidden = false;
+      } catch {
+        byId("qr").hidden = true;
+        status.textContent = "QR unavailable. You can still copy the link.";
+      }
+    } catch {
+      if (version !== request) return;
+      byId("consentBlock").hidden = false;
+      status.textContent = "Could not create the demo link. Check your connection and confirm again to retry.";
+    }
+  };
+  byId("copySummary").onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(link.value);
+      status.textContent = "Link copied. Share only with your intended recipient.";
+    } catch {
+      link.select();
+      status.textContent = "Copy the selected link using your device’s copy command.";
+    }
+  };
+  byId("hideSummary").onclick = resetShare;
+  return resetShare;
+}
+
+// Open a scanned snapshot separately from the signed-in dashboard.
+// Do not start SMART login or load the recipient's patient record.
+async function openSnapshot(link) {
+  document.title = "Medication Summary | MedTrack";
+  byId("pageTitle").textContent = "Medication Summary";
+  byId("status").textContent = "Opening the shared medication summary…";
+  byId("viewer").hidden = false;
+  try {
+    const bundle = await readSummary(link);
+    showSummary(bundle,byId("snapshot"));
+    byId("status").textContent = "";
+  } catch {
+    byId("status").textContent = "This summary could not be opened. Ask the sender for a new link.";
+  }
+}
+
+// Load the local plan for the signed-in patient and connect dashboard controls.
 function dashboard(client) {
   const key = JSON.stringify(["medtrack",client.state.serverUrl,client.patient.id]);
   const remember = byId("remember");
@@ -409,6 +638,7 @@ function dashboard(client) {
     if (event.key === key || event.key === null) location.reload();
   });
   const list = Array.isArray(saved) ? saved : saved.list || [];
+  const resetShare = setupSharing(list,client.state.serverUrl);
   const history = saved.history || {};
   const form = byId("editor");
   const labels = {"dosageForm":"Dosage Form","duration":"Treatment Duration","instructions":"Additional Instructions","prescriber":"Prescriber and Contact","quantity":"Quantity Dispensed","dispensed":"Dispensing Date","supply":"Days of Supply"};
@@ -651,6 +881,7 @@ function dashboard(client) {
 
   // Save the patient’s entries and refresh the list, schedule and daily totals.
   function save() {
+    resetShare();
     snapshot(today());
     persist();
     render();
@@ -1006,7 +1237,8 @@ function signOut(event) {
   location.href = "./";
 }
 byId("sign-out").addEventListener("click", signOut);
-start();
+if (location.hash?.startsWith("#shlink:/")) openSnapshot(location.hash.slice(1));
+else start();
 </script>
 </body>
 </html>
