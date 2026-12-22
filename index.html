@@ -105,63 +105,84 @@ details label {display:block;margin-top:1rem}
 #record .patient #identity small {color:#deeff6}
 #identity dd {overflow-wrap:anywhere}
 @media(max-width:42rem){#record #identity div:nth-child(2){grid-column:1/-1}}
+#percent {display:grid;place-items:center;width:8rem;height:8rem;border-radius:50%;font-size:1.8rem;margin:1rem auto}
+#bar {position:absolute;clip-path:inset(100%);width:1px}
+#week {display:grid;grid-template-columns:repeat(auto-fit,minmax(6.4rem,1fr));gap:.5rem;margin-top:1rem}
+#week div {text-align:center;background:#f1f6f8;padding:.65rem .1rem;border-radius:.65rem}
+#week div:last-child {background:#e2f6f1;border:1px solid #70b7ac}
+#week b {font-size:1.3rem}
+#record .storage {padding:1rem 1.25rem}
+.storage label {display:flex;align-items:center;gap:.6rem;font-weight:650}
+.storage #remember {width:1.25rem;min-height:1.25rem;accent-color:#006d65}
+#record .storage p {margin:0}
+#record .patient {padding:1rem 1.25rem}
+@media(min-width:52rem){#record #identity {grid-template-columns:2fr 1.3fr 1fr 1fr 1fr .7fr}}
+#next {color:#00675c}
+#record .metric {text-align:center}
 </style>
 </head>
 <body>
 <header><nav aria-label="Account"><strong>Med<span>Track</span></strong>
-<a id="sign-out" href="./" hidden>Sign out</a></nav></header>
+<a id="sign-out" href="./" hidden>Sign Out</a></nav></header>
 <main>
 <h1>My Medications</h1>
 <p id="error" role="alert"></p>
 <section class="card" id="signed-out" aria-label="Patient access" hidden>
   <p>Plan your daily medications, track doses and see refill reminders. Sign in to open your personal dashboard.</p>
-  <a href="./launch.html">Sign in</a> <a href="./health.html">Health check</a>
+  <a href="./launch.html">Sign In</a> <a href="./health.html">Health Check</a>
 </section>
 <section id="record" aria-label="Patient details" hidden>
   <section class="panel patient"><h2>Patient Information</h2><dl id="identity">
     <div><dt>Name</dt><dd id="name"></dd></div>
-    <div><dt>Birth date</dt><dd id="birth"></dd></div>
+    <div><dt>Birth Date</dt><dd id="birth"></dd></div>
     <div><dt>Weight</dt><dd id="weight">Loading…</dd></div>
     <div><dt>Height</dt><dd id="height">Loading…</dd></div>
     <div><dt>Gender</dt><dd id="gender"></dd></div>
     <div><dt>Age</dt><dd id="age"></dd></div>
   </dl>
   </section>
+<section class="panel storage">
+<label><input type="checkbox" id="remember"> Remember on This Device</label>
+<p id="storageStatus" role="status"></p>
+<small>Private devices only. Your plan, notes and dose history are stored unencrypted in this browser when enabled. Anyone with access to this browser may see them. Turn off to remove the saved copy. No syncing between devices.</small>
+</section>
 <section class="panel" aria-labelledby="medtitle">
-  <div class="line"><h2 id="medtitle">My daily plan</h2><button id="add" type="button" aria-expanded="false" aria-controls="editor">+ Add medication</button></div>
-  <small id="notice">Dashboard reminders appear while this page is open. Manual entries are cleared on sign-out. Changes stay in this browser and do not update your medical record.</small>
+  <div class="line"><h2 id="medtitle">My Daily Plan</h2><button id="add" type="button" aria-expanded="false" aria-controls="editor">+ Add Medication</button></div>
+  <small id="notice">Daily reminders appear while this dashboard is open. Changes do not update your medical record.</small>
   <form id="editor" hidden>
-    <label>Medication name<input id="drug" required maxlength="100" autocomplete="off"></label>
-    <label>Dose including unit<input id="dose" required maxlength="60" autocomplete="off"></label>
+    <label>Medication Name<input id="drug" required maxlength="100" autocomplete="off"></label>
+    <label>Dose Including Unit<input id="dose" required maxlength="60" autocomplete="off"></label>
     <label>Route (required)<input id="route" required maxlength="50" autocomplete="off"></label>
-    <details id="optional"><summary>Prescription and supply details (optional)</summary>
-      <label>Strength and dosage form<input id="strength" maxlength="150" autocomplete="off" ></label>
-<label>Treatment duration<input id="duration" maxlength="150" autocomplete="off" ></label>
-<label>Additional instructions<input id="instructions" maxlength="150" autocomplete="off" ></label>
-<label>Prescriber and contact<input id="prescriber" maxlength="150" autocomplete="off" ></label>
-<label>Quantity dispensed<input id="quantity" maxlength="150" autocomplete="off" ></label>
-<label>Dispensing date<input id="dispensed" maxlength="150" autocomplete="off" type="date"></label>
-<label>Days of supply<input id="supply" maxlength="150" autocomplete="off" type="number" min="1"></label>
-    </details><label>Refill reminder date (optional)<input type="date" id="refill"></label>
+    <details id="optional"><summary>Prescription and Supply Details (optional)</summary>
+      <label>Strength and Dosage Form<input id="strength" maxlength="150" autocomplete="off" ></label>
+<label>Treatment Duration<input id="duration" maxlength="150" autocomplete="off" ></label>
+<label>Additional Instructions<input id="instructions" maxlength="150" autocomplete="off" ></label>
+<label>Prescriber and Contact<input id="prescriber" maxlength="150" autocomplete="off" ></label>
+<label>Quantity Dispensed<input id="quantity" maxlength="150" autocomplete="off" ></label>
+<label>Dispensing Date<input id="dispensed" maxlength="150" autocomplete="off" type="date"></label>
+<label>Days of Supply<input id="supply" maxlength="150" autocomplete="off" type="number" min="1"></label>
+    </details><label>Complete Doses Remaining (optional)<input type="number" min="0" step="1" id="stock"></label><label>Refill Reminder Date (optional)<input type="date" id="refill"></label>
     <p>Daily doses only. Enter the times from your own instructions in local time.</p>
     <div id="times"></div>
-    <button type="button" id="another" class="secondary">+ Add time</button>
+    <button type="button" id="another" class="secondary">+ Add Time</button>
     <p id="warning" role="alert"></p>
-    <div class="line"><button>Save medication</button><button type="button" id="cancel" class="secondary">Cancel</button></div>
+    <div class="line"><button>Save Medication</button><button type="button" id="cancel" class="secondary">Cancel</button></div>
   </form>
   <ul id="meds"></ul>
 </section>
 <div class="split">
-  <section class="panel"><h2>Today’s medication schedule</h2><small id="today"></small><p id="reminders" role="status"></p><ul id="schedule"></ul></section>
-  <section class="panel metric"><h2>Medication adherence</h2><p>Today’s manual schedule</p>
+  <section class="panel"><h2>Today’s Medication Schedule</h2><small id="today"></small><h3>Next Scheduled Dose</h3><b id="next"></b><p id="reminders" role="status"></p><ul id="schedule"></ul></section>
+  <section class="panel metric"><h2>Medication Adherence</h2><p>Today’s manual schedule</p>
     <div role="status"><div id="percent"></div><progress id="bar" aria-label="Doses marked taken"></progress><p id="count"></p></div>
   </section>
 </div>
-<section class="panel"><h2>Refill reminders</h2><ul id="refills"></ul></section>
-<details class="panel"><summary>My health notes</summary>
-<p>Personal notes for this session only. These are cleared on sign-out and are not shared with your care team.</p>
-<label>Conditions and status<textarea id="conditions" maxlength="800" autocomplete="off"></textarea></label>
-<label>Medication allergies, reactions and severity<textarea id="allergies" maxlength="800" autocomplete="off"></textarea></label></details>
+<section class="panel"><h2>Last 7 Days</h2><small>Taken / scheduled · Days without a recorded plan show no data.</small><div id="week"></div></section>
+<details class="panel"><summary>Medication History</summary><p>Latest 100 check-ins. Editing or removing today’s doses updates today’s log.</p><ul id="log"></ul></details>
+<section class="panel"><h2>Refill Reminders</h2><small>Estimates use complete doses remaining or the dispensing date and days of supply. Update the count after a refill. Reminders appear at three days of supply or less, or on your chosen date.</small><ul id="refills"></ul></section>
+<details class="panel"><summary>My Health Notes</summary>
+<p>These notes follow your device storage choice and are not sent to your care team.</p>
+<label>Conditions and Status<textarea id="conditions" maxlength="800" autocomplete="off"></textarea></label>
+<label>Medication Allergies, Reactions and Severity<textarea id="allergies" maxlength="800" autocomplete="off"></textarea></label></details>
 </section>
 <p id="status" role="status">Loading your record…</p>
 <noscript>Please enable JavaScript to open your record.</noscript>
@@ -262,17 +283,28 @@ async function loadMeasurements(client) {
 // No medication details are requested from or sent to FHIR.
 function dashboard(client) {
   const key = JSON.stringify(["medtrack",client.state.serverUrl,client.patient.id]);
-  const list = JSON.parse(sessionStorage.getItem(key) || "[]");
+  const remember = byId("remember");
+  remember.disabled = false;
+  let stored;
+  try { stored = localStorage.getItem(key); } catch { remember.disabled = true; }
+  remember.checked = !!stored;
+  const saved = JSON.parse(stored || sessionStorage.getItem(key) || "{}");
+  // Stop a stale tab from restoring a plan that another tab has changed or erased.
+  window.addEventListener("storage",event => {
+    if (event.key === key || event.key === null) location.reload();
+  });
+  const list = Array.isArray(saved) ? saved : saved.list || [];
+  const history = saved.history || {};
   const form = byId("editor");
-  const labels = {"strength":"Strength and dosage form","duration":"Treatment duration","instructions":"Additional instructions","prescriber":"Prescriber and contact","quantity":"Quantity dispensed","dispensed":"Dispensing date","supply":"Days of supply"};
+  const labels = {"strength":"Strength and Dosage Form","duration":"Treatment Duration","instructions":"Additional Instructions","prescriber":"Prescriber and Contact","quantity":"Quantity Dispensed","dispensed":"Dispensing Date","supply":"Days of Supply"};
   const notesKey = key+"-notes";
-  const notes = JSON.parse(sessionStorage.getItem(notesKey) || "{}");
+  const notes = saved.notes || JSON.parse(sessionStorage.getItem(notesKey) || "{}");
   for (const id of ["conditions","allergies"]) {
     const field = byId(id);
     field.value = notes[id] || "";
     field.oninput = () => {
       notes[id] = field.value;
-      sessionStorage.setItem(notesKey,JSON.stringify(notes));
+      persist();
     };
   }
   let day;
@@ -296,14 +328,14 @@ function dashboard(client) {
 
   // Show an editable local time for each daily dose.
   function addTime(value) {
-    const label = element("label","Dose time");
+    const label = element("label","Dose Time");
     const input = document.createElement("input");
     input.type = "time";
     input.required = true;
     input.value = value;
     label.append(input);
     if (byId("times").childElementCount) {
-      const remove = element("button","Remove time",() => label.remove());
+      const remove = element("button","Remove Time",() => label.remove());
       remove.className = "secondary";
       label.append(remove);
     }
@@ -313,6 +345,7 @@ function dashboard(client) {
   // Fill the form from the selected entry or show blank fields for a new one.
   function edit(med) {
     editing = med;
+    byId("stock").value = med?.stock ?? "";
     byId("optional").open = false;
     for (const field of ["drug","dose","route","refill","strength","duration","instructions","prescriber","quantity","dispensed","supply"]) byId(field).value = med?.[field] || "";
     byId("times").replaceChildren();
@@ -333,9 +366,10 @@ function dashboard(client) {
     byId("add").focus();
   }
 
-  // Save this tab's entries and refresh the list, schedule and daily totals.
+  // Save the patient’s entries and refresh the list, schedule and daily totals.
   function save() {
-    sessionStorage.setItem(key,JSON.stringify(list));
+    snapshot(today());
+    persist();
     render();
   }
 
@@ -367,6 +401,10 @@ function dashboard(client) {
       for (const t of times) if (editing.missed?.[t]) missed[t] = editing.missed[t];
     }
     const entry = {drug,dose,route,times,taken,missed,refill:byId("refill").value};
+    const stock = byId("stock").value;
+    entry.stock = stock === "" ? null : Number(stock);
+    entry.used = stock === String(editing?.stock) ? editing?.used || {} : {};
+    entry.snoozed = editing && editing.drug === drug && editing.dose === dose ? editing.snoozed : {};
     entry.logged = {};
     for (const t of times) if ((taken[t] || missed[t]) && editing?.logged?.[t]) entry.logged[t] = editing.logged[t];
     for (const field of Object.keys(labels)) entry[field] = (byId(field).value || "").trim();
@@ -376,37 +414,108 @@ function dashboard(client) {
     save();
   }
 
-  // Compare the entered times and refill dates with the local clock.
-  // These reminders reflect the patient's plan, never a recommended dose.
-  function remind() {
-    const now = new Date();
-    const time = now.toTimeString().slice(0,5);
-    const date = [now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),String(now.getDate()).padStart(2,"0")].join("-");
-    const upcoming = [], pending = [], refills = [];
-    for (const m of list) {
-      for (const t of m.times) {
-        if (m.taken[t] === day || m.missed?.[t] === day) continue;
-        (t <= time ? pending : upcoming).push(t+" · "+m.drug);
+  // Save only manually entered data. SMART credentials stay in the session.
+  function persist() {
+    const value = JSON.stringify({list,history,notes});
+    try {
+      if (remember.checked) {
+        localStorage.setItem(key,value);
+        sessionStorage.removeItem(key);
+        sessionStorage.removeItem(notesKey);
+      } else {
+        sessionStorage.setItem(key,value);
       }
-      if (m.refill) refills.push({date:m.refill,name:m.drug});
+      byId("storageStatus").textContent = remember.checked ? "Saved on this device after sign-out." : "Session only. Signing out clears this plan.";
+    } catch {
+      byId("storageStatus").textContent = "Could not save changes. Check available browser storage before leaving.";
     }
-    const alert = byId("reminders");
-    const message = [pending.length ? "Unmarked doses at or past their scheduled time: "+pending.sort().join(", ") : "",
-      upcoming.length ? "Next scheduled dose: "+upcoming.sort()[0] : "",
-      refills.some(r => r.date <= date) ? "Refill reminder: "+refills.filter(r => r.date <= date).map(r => r.name).join(", ") : ""].filter(Boolean).join(" • ");
-    if (alert.textContent !== message) alert.textContent = message;
-    const target = byId("refills");
-    target.replaceChildren();
-    for (const r of refills.sort((a,b) => a.date.localeCompare(b.date))) {
-      target.append(element("li",r.name+" · "+displayDate(r.date)+(r.date <= date ? " · Reminder due" : "")));
-    }
-    if (!refills.length) target.append(element("li","Set a reminder date when adding or editing a medication."));
   }
 
+  // Record scheduled slots and actual check-in times for the selected local day.
+  // Past days retain the plan that was shown on those days.
+  function snapshot(date) {
+    const rows = [];
+    for (const m of list) for (const t of m.times) {
+      const state = m.taken[t] === date ? "Taken" : m.missed?.[t] === date ? "Missed" : "Unmarked";
+      rows.push({name:m.drug+" "+m.dose,time:t,state,logged:state === "Unmarked" ? null : m.logged?.[t]});
+    }
+    history[date] = rows.sort((a,b) => a.time.localeCompare(b.time));
+  }
+
+  // Display seven local dates and the most recent recorded actions. Never count
+  // a day without data as missed or confuse a scheduled time with a check-in.
+  function showHistory() {
+    const week = byId("week"), log = byId("log");
+    week.replaceChildren();
+    log.replaceChildren();
+    for (let i=6;i>=0;i--) {
+      const d = new Date();
+      d.setDate(d.getDate()-i);
+      const rows = history[d.toDateString()] || [];
+      const done = rows.filter(r => r.state === "Taken").length;
+      const missed = rows.filter(r => r.state === "Missed").length;
+      const cell = element("div","");
+      cell.append(element("small",d.toLocaleDateString("en-US",{weekday:"short",day:"numeric",month:"short"})),
+        element("b",rows.length ? done+"/"+rows.length : "—"),element("small",rows.length ? missed+" missed" : "No data"));
+      week.append(cell);
+    }
+    const entries = Object.entries(history).flatMap(([date,rows]) => rows.filter(r=>r.state !== "Unmarked").map(r=>({...r,date})));
+    entries.sort((a,b)=>(b.logged||0)-(a.logged||0));
+    for (const r of entries.slice(0,100)) {
+      const item = element("li",r.name+" · "+r.state);
+      item.append(element("small",r.date+" · Scheduled "+r.time+(r.logged ? " · Marked "+new Date(r.logged).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}) : "")));
+      log.append(item);
+    }
+    if (!entries.length) log.append(element("li","No doses marked yet."));
+  }
+
+  // Refresh the next scheduled time, snoozed reminders and refill estimates.
+  // Supply is measured in complete doses, not tablets or milligrams.
+  function remind() {
+    const now = new Date();
+    const date = Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
+    const future = [], pending = [], due = [];
+    const target = byId("refills");
+    target.replaceChildren();
+    for (const m of list) {
+      for (const t of m.times) {
+        const [h,min] = t.split(":").map(Number);
+        const at = new Date(now);
+        at.setHours(h,min,0,0);
+        const marked = m.taken[t] === day || m.missed?.[t] === day;
+        if (at <= now && !marked && !(m.snoozed?.[t] > now.getTime())) pending.push(t+" · "+m.drug);
+        if (at <= now || marked) at.setDate(at.getDate()+1);
+        future.push({at,name:m.drug});
+      }
+      if (!m.refill && m.stock == null && !(m.dispensed && m.supply)) continue;
+      const li = element("li",m.drug+" · "+m.dose);
+      let days;
+      if (m.stock != null) {
+        days = Math.floor(m.stock/m.times.length);
+        li.append(element("small",m.stock+" doses left · About "+days+" full days at this schedule"));
+      } else if (m.dispensed && m.supply) {
+        days = Number(m.supply)+(Date.parse(m.dispensed)-date)/86400000;
+        li.append(element("small","Estimated supply remaining · "+Math.max(0,days)+" days"));
+      }
+      const left = m.refill ? (Date.parse(m.refill)-date)/86400000 : null;
+      if (m.refill) li.append(element("small",displayDate(m.refill)+" · "+(left>0 ? "Reminder in "+left+" day"+(left===1?"":"s") : "Reminder due")));
+      if ((m.refill && left<=0) || days<=3) due.push(m.drug);
+      target.append(li);
+    }
+    if (!target.childElementCount) target.append(element("li","Add doses remaining or a refill date in your medication plan."));
+    const next = future.sort((a,b)=>a.at-b.at)[0];
+    const minutes = next && Math.ceil((next.at-now)/60000);
+    byId("next").textContent = next ? next.name+" · in "+Math.floor(minutes/60)+"h "+minutes%60+"m" : "No scheduled doses";
+    const message = [pending.length ? "Unmarked doses at or past their scheduled time: "+pending.sort().join(", ") : "",
+      due.length ? "Refill reminder: "+due.join(", ") : ""].filter(Boolean).join(" • ");
+    if (byId("reminders").textContent !== message) byId("reminders").textContent = message;
+  }
   // Read each saved time and today's check marks. Show doses in time order
   // and count only doses that the patient marked taken today.
   function render() {
     day = today();
+    snapshot(day);
+    showHistory();
     byId("today").textContent = day;
     const meds = byId("meds"), schedule = byId("schedule");
     meds.replaceChildren();
@@ -423,7 +532,7 @@ function dashboard(client) {
         if (med[field]) info.append(element("small",labels[field]+" · "+(field === "dispensed" ? displayDate(med[field]) : med[field])));
       }
       li.append(info,element("button","Edit",() => edit(med)),element("button","Remove",() => {
-        if (!confirm("Remove "+med.drug+" and its check marks from this session?")) return;
+        if (!confirm("Remove "+med.drug+" and its check marks for today?")) return;
         list.splice(list.indexOf(med),1);
         if (editing === med) closeForm();
         save();
@@ -432,7 +541,7 @@ function dashboard(client) {
       for (const time of med.times) doses.push({med,time});
     }
     if (!doses.length) {
-      meds.append(element("li","No medications added this session."));
+      meds.append(element("li","No medications added yet."));
       schedule.append(element("li","No doses scheduled today."));
     }
     doses.sort((a,b) => a.time.localeCompare(b.time));
@@ -449,11 +558,19 @@ function dashboard(client) {
       const info = element("div","");
       info.append(element("b",med.drug+" "+med.dose),element("small",clock));
       if ((taken || missed) && med.logged?.[time]) info.append(element("small","Marked at "+new Date(med.logged[time]).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})));
-      const button = element("button",taken ? "Taken · Undo" : missed ? "Missed · Undo" : "Mark taken",() => {
+      const button = element("button",taken ? "Taken · Undo" : missed ? "Missed · Undo" : "Mark Taken",() => {
         if (today() !== day) return render();
         med.logged ||= {};
         if (taken || missed) delete med.logged[time];
         else med.logged[time] = Date.now();
+        med.used ||= {};
+        if (taken && med.used[time] === day && med.stock != null) med.stock++;
+        delete med.used[time];
+        if (!taken && !missed && med.stock > 0) {
+          med.stock--;
+          med.used[time] = day;
+        }
+        delete med.snoozed?.[time];
         if (taken) delete med.taken[time];
         else if (missed) delete med.missed[time];
         else med.taken[time] = day;
@@ -463,23 +580,36 @@ function dashboard(client) {
       button.setAttribute("aria-label",button.textContent+" "+med.drug+" "+med.dose+" at "+clock);
       li.append(info);
       if (!taken && !missed) {
-        const skip = element("button","Mark missed",() => {
+        const skip = element("button","Mark Missed",() => {
           if (today() !== day) return render();
           med.logged ||= {};
           med.logged[time] = Date.now();
+          delete med.snoozed?.[time];
           med.missed ||= {};
           med.missed[time] = day;
           save();
           schedule.children[index].lastChild.focus();
         });
-        skip.setAttribute("aria-label","Mark missed "+med.drug+" at "+clock);
+        skip.setAttribute("aria-label","Mark Missed "+med.drug+" at "+clock);
         li.append(skip);
+        if (time <= new Date().toTimeString().slice(0,5)) {
+          const until = med.snoozed?.[time];
+          const active = until > Date.now();
+          const snooze = element("button",active ? "Resume Reminder" : "Snooze 10 min",() => {
+            med.snoozed ||= {};
+            med.snoozed[time] = active ? 0 : Date.now()+600000;
+            save();
+          });
+          if (active) info.append(element("small","Reminder snoozed until "+new Date(until).toLocaleTimeString()));
+          li.append(snooze);
+        }
       }
       li.append(button);
       schedule.append(li);
     }
     const total = doses.length;
     byId("percent").textContent = total ? Math.round(100*count/total)+"%" : "—";
+    byId("percent").style.background = "radial-gradient(closest-side,#e2f6f1 81%,transparent 82%),conic-gradient(#00786a "+(total ? 100*count/total : 0)+"%,#bedfd9 0)";
     byId("bar").hidden = !total;
     byId("bar").max = total || 1;
     byId("bar").value = count;
@@ -491,8 +621,36 @@ function dashboard(client) {
   byId("cancel").onclick = closeForm;
   byId("another").onclick = () => addTime("");
   form.onsubmit = submit;
+  remember.onchange = () => {
+    if (!remember.checked) {
+      if (!confirm("Remove the saved copy from this browser? This session will remain available until sign-out.")) {
+        remember.checked = true;
+        return;
+      }
+      try { localStorage.removeItem(key); } catch {
+        remember.checked = true;
+        byId("storageStatus").textContent = "The saved copy could not be removed.";
+        return;
+      }
+    }
+    persist();
+  };
   render();
-  setInterval(() => { if (today() !== day) render(); else remind(); },15000);
+  persist();
+  // Recheck reminder controls when the local minute changes or the tab resumes.
+  let minute = Math.floor(Date.now()/60000);
+  function tick() {
+    const now = new Date();
+    const changed = today() !== day;
+    const current = Math.floor(now.getTime()/60000);
+    if (changed || minute !== current) {
+      minute = current;
+      render();
+      if (changed) persist();
+    } else remind();
+  }
+  setInterval(tick,15000);
+  window.addEventListener("focus",tick);
 }
 
 // Resume SMART sign-in and request Patient first. Name, gender, birth date and age
