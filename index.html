@@ -140,6 +140,10 @@ details label {display:block;margin-top:1rem}
 #dayPlan small {margin:.65rem 0}
 #record .days {display:block;font-weight:650;font-size:.93rem;color:#194790;margin:.3rem 0}
 #qr {display:block;width:min(100%,21rem);height:auto;margin:1rem auto;image-rendering:pixelated}
+#pickMeds label {display:flex;align-items:flex-start;gap:.8rem;padding:1rem 0;border-top:1px solid #d4e4fa;overflow-wrap:anywhere}
+#pickMeds input {width:1.3rem;min-height:1.3rem;flex:none;accent-color:#1757c8}
+#pickMeds span {white-space:pre-line}
+#sharePanel fieldset {min-width:0;margin:1rem 0}
 #sharePanel .line {margin:.8rem 0}
 #sharePanel #consent {width:1.25rem;min-height:1.25rem;vertical-align:middle;accent-color:#1757c8}
 #sharePanel #publish {background:#1757c8;color:white;margin-top:1rem}
@@ -446,18 +450,34 @@ select,.comparison input{max-width:100%;min-width:0;width:100%;background:white;
 </section>
 <section class="panel"><h2>Medication Schedule</h2><ul id="planTimes"></ul><button data-page="0">Open Today’s Schedule</button></section><details class="panel"><summary>Medication History</summary><p>Latest 100 check-ins. Editing or removing today’s doses updates today’s log.</p><ul id="log"></ul></details>
 <section class="panel"><h2>Refill Reminders</h2><small>Estimates use complete doses remaining or the dispensing date and days of supply. Update the count after a refill. Reminders appear at three days of supply or less, or on your chosen date.</small><ul id="refills"></ul></section>
+
+</div>
+<div class="view" role="tabpanel" id="panel2" aria-labelledby="tab2" tabindex="0" hidden><section class="panel"><div class="line"><h2>Medication Reconciliation</h2><button id="reportButton" disabled>Generate Review Summary</button></div>
+<p>Compare each entry with what you actually take. Your answers are patient-reported and require professional review. They do not change your official prescriptions.</p>
+<p id="reconSource"></p><div id="totals" aria-live="polite"></div>
+<div class="line"><button id="missingDrug">+ I Take a Medication Missing From My Record</button><span id="lastReview"></span></div>
+<div id="report" hidden><h3>Medication Review Summary</h3><pre id="reportText"></pre><button id="printReview">Print or Save as PDF</button></div></section>
 <section class="panel" id="sharePanel" aria-labelledby="shareTitle">
-  <div class="line"><h2 id="shareTitle">Share Medication Summary</h2><button id="reviewButton">Preview Summary</button></div>
-  <small>Review your plan before creating a QR code and SMART Health Link. For fictional sandbox data only.</small>
+  <div class="line"><h2 id="shareTitle">Show My Provider</h2><button id="reviewButton">Review Current Medications</button></div>
+  <small>Show your current medications on this phone for reconciliation. Choose from your active plan and active prescriptions you confirmed you take as prescribed. If you take a different dose or schedule, enter it in your plan first. Only the optional demo QR code requires an upload.</small>
+  <div id="picker" hidden>
+    <fieldset><legend>Select Every Medication You Currently Take</legend>
+    <p>Include as-needed medicines, supplements and over-the-counter products. Check for duplicates. Add anything missing to your plan before continuing.</p>
+    <div id="pickMeds"></div></fieldset>
+    <button id="buildSummary" class="primary">Show Medication Summary</button>
+  </div>
   <div id="review" hidden>
+    <h3>Current Medications for Reconciliation</h3>
     <div class="summary" id="preview"></div>
-    <div id="consentBlock">
+    <button id="changeSelection">Edit Selection</button>
+    <div id="consentBlock"><h3>Optional SMART Health Link QR Code</h3><strong>Fictional sandbox data only</strong>
       <p>Only the snapshot above will be encrypted in your browser and uploaded to the public demo service at api.vaxx.link. Check any free-text instructions for private details.</p>
       <p><b>Anyone with the QR code or link can read this snapshot without signing in.</b> The link has no set expiry. Hiding it or signing out does not revoke it.</p>
       <p><label><input id="consent" type="checkbox" autocomplete="off"> I confirm this is fictional data only and agree to upload this encrypted snapshot.</label></p>
       <button id="publish" disabled>Create QR Code and SMART Health Link</button>
     </div>
     <div id="shared" hidden>
+      <h3>Scan to Review Current Medications</h3><p>Show this code to your provider. They can use their phone camera to open the summary.</p>
       <img id="qr" alt="Scan to open the shared medication summary">
       <label>SMART Health Link<input readonly id="shareUrl" autocomplete="off"></label>
       <div class="line"><button id="copySummary">Copy Link</button><a id="openSummary" target="_blank" rel="noopener noreferrer">Open Summary</a></div>
@@ -466,12 +486,6 @@ select,.comparison input{max-width:100%;min-width:0;width:100%;background:white;
   </div>
   <p role="status" id="shareStatus"></p>
 </section>
-</div>
-<div class="view" role="tabpanel" id="panel2" aria-labelledby="tab2" tabindex="0" hidden><section class="panel"><div class="line"><h2>Medication Reconciliation</h2><button id="reportButton" disabled>Generate Review Summary</button></div>
-<p>Compare each entry with what you actually take. Your answers are patient-reported and require professional review. They do not change your official prescriptions.</p>
-<p id="reconSource"></p><div id="totals" aria-live="polite"></div>
-<div class="line"><button id="missingDrug">+ I Take a Medication Missing From My Record</button><span id="lastReview"></span></div>
-<div id="report" hidden><h3>Medication Review Summary</h3><pre id="reportText"></pre><button id="printReview">Print or Save as PDF</button></div></section>
 <div id="comparisons" class="stack" aria-label="Medication comparisons"></div></div>
 <div class="view" role="tabpanel" id="panel3" aria-labelledby="tab3" tabindex="0" hidden><section class="panel"><h2>Supporting Health Records</h2><small>Expand a section to review information alongside your medication plan.</small></section>
 <details class="panel">
@@ -624,10 +638,10 @@ function summaryBundle(name,meds) {
   for (const m of meds) {
     const days = ["Su","M","T","W","Th","F","Sa"];
     const schedule = m.days?.length && m.days.length<7 ? m.days.map(d=>days[d]).join(", ") : "Everyday";
-    const details = ["Status: "+planStatus(m),"Strength: "+(m.strength || "Not entered"),"Dose: "+m.dose,"Route: "+m.route,
+    const details = m.confirmedDirections || ["Status: "+planStatus(m),"Strength: "+(m.strength || "Not entered"),"Dose: "+m.dose,"Route: "+m.route,
       m.prn?"As needed (PRN)":schedule+" at "+m.times.join(", ")+" (local time)",m.begins,m.ends,m.duration,m.instructions].filter(Boolean).join(" · ");
     entry.push({fullUrl:"urn:uuid:"+crypto.randomUUID(),resource:{
-      resourceType:"MedicationStatement",status:({"Active":"active","On hold":"on-hold","Completed":"completed","Stopped":"stopped","Upcoming":"intended"})[planStatus(m)],subject:{reference:patient},
+      resourceType:"MedicationStatement",status:m.confirmedDirections?"active":({"Active":"active","On hold":"on-hold","Completed":"completed","Stopped":"stopped","Upcoming":"intended"})[planStatus(m)],subject:{reference:patient},
       informationSource:{reference:patient},medicationCodeableConcept:{text:[m.drug,m.dosageForm].filter(Boolean).join(" · ")},
       dosage:[{text:details,route:{text:m.route}}]
     }});
@@ -643,7 +657,7 @@ function showSummary(bundle,target) {
   const title = document.createElement("h3");
   title.textContent = person.resource.name[0].text;
   const date = document.createElement("small");
-  date.textContent = "Patient-entered plan · "+new Date(bundle.timestamp).toLocaleString();
+  date.textContent = "Patient-reported · For medication reconciliation · "+new Date(bundle.timestamp).toLocaleString();
   target.append(title,date);
   for (const item of meds) {
     const line = document.createElement("p");
@@ -701,7 +715,7 @@ async function readSummary(link) {
 
 // Show a QR and copyable viewer link only after the patient reviews the snapshot
 // and explicitly confirms this one synthetic-data upload.
-function setupSharing(list,server) {
+function setupSharing(getChoices,server) {
   const status = byId("shareStatus");
   const create = byId("publish");
   const consent = byId("consent");
@@ -714,6 +728,9 @@ function setupSharing(list,server) {
   function resetShare() {
     version++;
     preview = null;
+    byId("picker").hidden=true;
+    byId("buildSummary").onclick=null;
+    byId("pickMeds").replaceChildren();
     byId("review").hidden = true;
     byId("shared").hidden = true;
     byId("preview").replaceChildren();
@@ -724,17 +741,49 @@ function setupSharing(list,server) {
     create.disabled = true;
     status.textContent = "";
   }
+  // Show saved plan and review choices locally. Nothing is uploaded by selecting a medicine.
   byId("reviewButton").onclick = () => {
     resetShare();
-    if (!list.length) {
-      status.textContent = "Add a medication to your plan first.";
+    const options=getChoices();
+    if(typeof options==="string"){status.textContent=options;return;}
+    if(!options.length){
+      status.textContent="Add a current medication or save a review confirming what you take as prescribed.";
       return;
     }
-    preview = summaryBundle(byId("name").textContent,list);
+    const selected=[];
+    for(const med of options){
+      const box=document.createElement("input");
+      box.type="checkbox";
+      box.autocomplete="off";
+      const label=document.createElement("label");
+      const item=summaryBundle("",[med]).entry[1].resource;
+      label.append(box,textNode("span",item.medicationCodeableConcept.text+"\n"+item.dosage[0].text));
+      byId("pickMeds").append(label);
+      selected.push({box,med});
+    }
+    byId("picker").hidden=false;
+    // Build a snapshot only from checked rows. Keep the same choices when editing.
+    byId("buildSummary").onclick=()=>{
+      const meds=selected.filter(x=>x.box.checked).map(x=>x.med);
+      if(!meds.length){status.textContent="Select at least one medication you currently take.";return;}
+      status.textContent="";
+      byId("picker").hidden=true;
+      preview = summaryBundle(byId("name").textContent,meds);
     showSummary(preview,byId("preview"));
     byId("review").hidden = false;
     byId("consentBlock").hidden = !server.startsWith("https://launch.smarthealthit.org/");
     if (byId("consentBlock").hidden) status.textContent = "Sharing is available only in the SMART Health IT sandbox.";
+      byId("review").scrollIntoView({block:"start"});
+    };
+  };
+  // Invalidate the previous link display and consent before editing the snapshot.
+  byId("changeSelection").onclick=()=>{
+    const labels=[...byId("pickMeds").children];
+    const build=byId("buildSummary").onclick;
+    resetShare();
+    byId("buildSummary").onclick=build;
+    byId("pickMeds").append(...labels);
+    byId("picker").hidden=false;
   };
   consent.onchange = () => {create.disabled = !consent.checked;};
   create.onclick = async () => {
@@ -749,6 +798,7 @@ function setupSharing(list,server) {
       if (version !== request) return;
       link.value = new URL("index.html",location.href).href+"#"+shl;
       byId("shared").hidden = false;
+      byId("shared").scrollIntoView({block:"start"});
       byId("openSummary").href = link.value;
       status.textContent = "Snapshot created. Changes to your plan will not update this link.";
       try {
@@ -982,6 +1032,23 @@ function reconciliation(client,list,reviews,persist) {
   const issues=[];
   let rows=[],ready=false;
   const drafts=new Map();
+  // Use each active plan entry once, plus saved as-prescribed reviews without a plan link.
+  // Never substitute an EHR dosage for a patient-reported difference.
+  function currentChoices(){
+    if(!ready)return "Please wait for the medication review to load.";
+    if(drafts.size)return "Save your pending reviews before selecting medications.";
+    const items=queue(), choices=new Map();
+    for(const {local,row,action} of items){
+      if(local && planStatus(local.local)==="Active") choices.set(local.key,local.local);
+      if(!local && !row.local && action===1 && row.status==="active"){
+        const confirmedDirections=["Confirmed as prescribed",row.strength && "Strength: "+row.strength,row.dose && "Dose: "+row.dose,row.frequency,row.route,row.directions].filter(Boolean).join(" · ");
+        choices.set(row.key,{drug:row.name,confirmedDirections,route:row.route || "Not recorded"});
+      }
+    }
+    for(const {local,action} of items) if(local && [4,5,7].includes(action)) choices.delete(local.key);
+    return [...choices.values()];
+  }
+  const resetShare=setupSharing(currentChoices,client.state.serverUrl);
   const listBox=byId("comparisons");
   const summary=byId("report");
   // Include each medication separately, even when two identifiers overlap.
@@ -1139,7 +1206,7 @@ function reconciliation(client,list,reviews,persist) {
         warning.textContent=reasons.length?"Check: "+reasons.join(" · "):"";
       }
       // Keep unfinished reviews when the patient saves a different comparison.
-      function draftChange(){ drafts.set(row.key,{link:link.value,action:choose.value,notes:notes.value});preview(); }
+      function draftChange(){ resetShare(); drafts.set(row.key,{link:link.value,action:choose.value,notes:notes.value});preview(); }
       link.onchange=choose.onchange=notes.oninput=draftChange;
       preview();
       card.append(pair,warning);
@@ -1155,6 +1222,7 @@ function reconciliation(client,list,reviews,persist) {
       }
       const save=textNode("button","Save Review","primary");
       save.onclick=()=>{
+        resetShare();
         drafts.delete(row.key);
         reviews[row.key]={version:row.version,action:Number(choose.value),link:row.local?"":link.value,notes:notes.value.trim(),date:Date.now()};
         persist();
@@ -1175,7 +1243,7 @@ function reconciliation(client,list,reviews,persist) {
     };
     byId("printReview").onclick=()=>window.print();
   }
-  return renderReview;
+  return {refreshReview:renderReview,resetShare};
 }
 
 // Derive local plan state from entered dates rather than assuming a prescription is active.
@@ -1212,8 +1280,8 @@ function dashboard(client) {
   const asNeededLog=saved.asNeededLog || [];
   for(const med of list) med.uid ||= crypto.randomUUID();
   const chooseTab=setupNavigation();
-  const refreshReview=reconciliation(client,list,reviews,persist);
-  const resetShare = setupSharing(list,client.state.serverUrl);
+  const {refreshReview,resetShare}=reconciliation(client,list,reviews,persist);
+
   const history = saved.history || {};
   const form = byId("editor");
   const labels = {"dosageForm":"Dosage Form","duration":"Treatment Duration","instructions":"Additional Instructions","prescriber":"Prescriber and Contact","quantity":"Quantity Dispensed","dispensed":"Dispensing Date","supply":"Days of Supply"};
@@ -1820,7 +1888,7 @@ function dashboard(client) {
     if (changed || minute !== current) {
       minute = current;
       render();
-      if (changed) persist();
+      if (changed) {resetShare();persist();}
     } else remind();
   }
   setInterval(tick,15000);
