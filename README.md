@@ -24,6 +24,8 @@ MedTrack helps patients compare prescriptions with what they take at home, track
 
 The [home page](https://marwachatila94.github.io/MedTrack/) also works. Select **Sign In** to reach the same launch URL. If you deny access, restart from the launch URL rather than reopening the callback.
 
+> **Troubleshooting.** If the SMART Health IT sandbox returns an authorization error, reopen the original launch URL in a new browser tab and repeat the sign-in process.
+
 ## Requirement 1 — Working app and clear purpose
 
 A prescription in an electronic health record (EHR) may differ from what a patient takes at home. MedTrack brings both accounts into one dashboard so patients can identify differences, document their routine and prepare a medication list for a clinical visit.
