@@ -280,6 +280,20 @@ select,.comparison input{max-width:100%;min-width:0;width:100%;background:white;
 #sharePanel :is(.summary,#shared){background:white;padding:1rem;border-radius:1rem;overflow-wrap:anywhere}
 #sharePanel input[type=checkbox],#sharePanel #consent{accent-color:#086747}
 #sharePanel #qr{background:white}
+/* Keep headings distinct from medication names at phone and desktop widths. */
+#pageTitle{font-size:clamp(1.75rem,1.4rem + 1.6vw,2.25rem)}
+#record .panel h2,#record details.panel>summary,#privacy h2{
+  font-size:clamp(1.4rem,1.25rem + .7vw,1.65rem);
+  line-height:1.25;font-weight:700;letter-spacing:-.02em;text-wrap:balance
+}
+#record .panel h3,#record .panel legend,#record .panel details:not(.entry)>summary,#viewer h3,#privacy h3{
+  font-size:clamp(1.22rem,1.14rem + .4vw,1.36rem);line-height:1.35;font-weight:700
+}
+#record #labList h4,#record #vitals h4,#record .pair>div>b{font-size:1.15rem;line-height:1.35}
+#record .stat>span{font-size:clamp(1rem,.95rem + .45vw,1.17rem);line-height:1.3;font-weight:700;max-width:100%;overflow-wrap:anywhere}
+#record .line>h2,#record .panel legend{min-width:0;max-width:100%;overflow-wrap:anywhere}
+#record .panel h2+small{display:block;margin-top:.4rem}
+#record #consentBlock strong{font-size:1rem}
 </style>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2048%22%20width%3D%2240%22%20height%3D%2240%22%20aria-hidden%3D%22true%22%3E%3Crect%20width%3D%2248%22%20height%3D%2248%22%20rx%3D%2214%22%20fill%3D%22%23163e99%22%2F%3E%0A%3Cpath%20d%3D%22M10%2033V15a2%202%200%200%201%203.6-1.2L24%2028l10.4-14.2A2%202%200%200%201%2038%2015v18%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%224.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%0A%3Cpath%20d%3D%22M18.5%2031.5%2024%2037%2035%2022%22%20fill%3D%22none%22%20stroke%3D%22%237fdbff%22%20stroke-width%3D%224%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E">
 </head>
@@ -342,35 +356,7 @@ select,.comparison input{max-width:100%;min-width:0;width:100%;background:white;
 <section class="panel"><h2>Upcoming Refills</h2><ul id="upcoming"></ul></section>
 </div></div><section class="panel"><h2>Last 7 Days</h2><small>Taken / scheduled · Days without a recorded plan show no data.</small><div id="week"></div></section>
 <small>Calculated by MedTrack from your reported plan. As-needed doses are excluded from scheduled adherence.</small></div>
-<div class="view" role="tabpanel" id="panel1" aria-labelledby="tab1" tabindex="0" hidden><section class="panel" id="sharePanel" aria-labelledby="shareTitle">
-  <div class="line"><h2 id="shareTitle">SMART Health Link &amp; QR Code</h2><button id="reviewButton">Review Current Medications</button></div>
-  <small>Show your current medications on this phone for reconciliation. Your active plan and confirmed prescriptions are selected. Check any additional EHR medicines you take. If you take a different dose or schedule, enter it in your plan first. Only the optional demo QR code requires an upload.</small>
-  <div id="picker" hidden>
-    <fieldset><legend>Review All Medications You Currently Take</legend>
-    <p>Include as-needed medicines, supplements and over-the-counter products. Check for duplicates. Add anything missing to your plan before continuing.</p>
-    <div id="pickMeds"></div></fieldset>
-    <button id="buildSummary" class="primary">Show Medication Summary</button>
-  </div>
-  <div id="review" hidden>
-    <h3>Current Medications for Reconciliation</h3>
-    <div class="summary" id="preview"></div>
-    <button id="changeSelection">Edit Selection</button>
-    <div id="consentBlock"><h3>Optional SMART Health Link QR Code</h3><strong>Fictional sandbox data only</strong>
-      <p>Only the snapshot above will be encrypted in your browser and uploaded to the public demo service at api.vaxx.link. Check any free-text instructions for private details.</p>
-      <p><b>Anyone with the QR code or link can read this snapshot without signing in.</b> The link has no set expiry. Hiding it or signing out does not revoke it.</p>
-      <p><label><input id="consent" type="checkbox" autocomplete="off"> I confirm this is fictional data only and agree to upload this encrypted snapshot.</label></p>
-      <button id="publish" disabled>Create QR Code and SMART Health Link</button>
-    </div>
-    <div id="shared" hidden>
-      <h3>Scan to Review Current Medications</h3><p>Show this code to your provider. They can use their phone camera to open the summary.</p>
-      <img id="qr" alt="Scan to open the shared medication summary">
-      <label>SMART Health Link<input readonly id="shareUrl" autocomplete="off"></label>
-      <div class="line"><button id="copySummary">Copy Link</button><a id="openSummary" target="_blank" rel="noopener noreferrer">Open Summary</a></div>
-    </div>
-    <button id="hideSummary">Hide Summary</button>
-  </div>
-  <p role="status" id="shareStatus"></p>
-</section>
+<div class="view" role="tabpanel" id="panel1" aria-labelledby="tab1" tabindex="0" hidden>
 <section class="panel"><div class="line"><h2>Active Medications</h2><button data-page="2">Review Medications</button></div>
 <small>Includes active EHR records and your personal plan. In Reconciliation, save “I no longer take this medication” to remove a medicine here. Your original EHR stays unchanged.</small>
 <div id="activeList" aria-live="polite">Loading medications…</div></section>
@@ -490,6 +476,35 @@ select,.comparison input{max-width:100%;min-width:0;width:100%;background:white;
 <section class="panel"><h2>Medication Schedule</h2><ul id="planTimes"></ul><button data-page="0">Open Today’s Schedule</button></section><details class="panel"><summary>Medication History</summary><p>Latest 100 check-ins. Editing or removing today’s doses updates today’s log.</p><ul id="log"></ul></details>
 <section class="panel"><h2>Refill Reminders</h2><small>Estimates use complete doses remaining or the dispensing date and days of supply. Update the count after a refill. Reminders appear at three days of supply or less, or on your chosen date.</small><ul id="refills"></ul></section>
 
+<section class="panel" id="sharePanel" aria-labelledby="shareTitle">
+  <div class="line"><h2 id="shareTitle">SMART Health Link &amp; QR Code</h2><button id="reviewButton">Review Current Medications</button></div>
+  <small>Show your current medications on this phone for reconciliation. Your active plan and confirmed prescriptions are selected. Check any additional EHR medicines you take. If you take a different dose or schedule, enter it in your plan first. Only the optional demo QR code requires an upload.</small>
+  <div id="picker" hidden>
+    <fieldset><legend>Review All Medications You Currently Take</legend>
+    <p>Include as-needed medicines, supplements and over-the-counter products. Check for duplicates. Add anything missing to your plan before continuing.</p>
+    <div id="pickMeds"></div></fieldset>
+    <button id="buildSummary" class="primary">Show Medication Summary</button>
+  </div>
+  <div id="review" hidden>
+    <h3>Current Medications for Reconciliation</h3>
+    <div class="summary" id="preview"></div>
+    <button id="changeSelection">Edit Selection</button>
+    <div id="consentBlock"><h3>Optional SMART Health Link QR Code</h3><strong>Fictional sandbox data only</strong>
+      <p>Only the snapshot above will be encrypted in your browser and uploaded to the public demo service at api.vaxx.link. Check any free-text instructions for private details.</p>
+      <p><b>Anyone with the QR code or link can read this snapshot without signing in.</b> The link has no set expiry. Hiding it or signing out does not revoke it.</p>
+      <p><label><input id="consent" type="checkbox" autocomplete="off"> I confirm this is fictional data only and agree to upload this encrypted snapshot.</label></p>
+      <button id="publish" disabled>Create QR Code and SMART Health Link</button>
+    </div>
+    <div id="shared" hidden>
+      <h3>Scan to Review Current Medications</h3><p>Show this code to your provider. They can use their phone camera to open the summary.</p>
+      <img id="qr" alt="Scan to open the shared medication summary">
+      <label>SMART Health Link<input readonly id="shareUrl" autocomplete="off"></label>
+      <div class="line"><button id="copySummary">Copy Link</button><a id="openSummary" target="_blank" rel="noopener noreferrer">Open Summary</a></div>
+    </div>
+    <button id="hideSummary">Hide Summary</button>
+  </div>
+  <p role="status" id="shareStatus"></p>
+</section>
 </div>
 <div class="view" role="tabpanel" id="panel2" aria-labelledby="tab2" tabindex="0" hidden><section class="panel"><div class="line"><h2>Medication Reconciliation</h2><button id="reportButton" disabled>Generate Review Summary</button></div>
 <p>Compare each entry with what you actually take. Your answers are patient-reported and require professional review. They do not change your official prescriptions.</p>
