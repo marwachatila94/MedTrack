@@ -7,22 +7,22 @@
 <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
 <style>
 * {box-sizing:border-box}
-body {margin:0;background:#f4f8fa;color:#142f44;font:1rem/1.55 system-ui,sans-serif}
-header {background:white;border-bottom:1px solid #dce5ea}
+body {margin:0;background:#e4edff;color:#112951;font:1rem/1.55 system-ui,sans-serif}
+header {background:white;border-bottom:1px solid #cadbf7}
 nav,main {width:min(48rem,92%);margin:auto}
 nav {display:flex;align-items:center;justify-content:space-between;padding:.8rem 0}
 strong {font-size:1.25rem;letter-spacing:-.04em}
-strong span {color:#00746c}
-a {color:#006b66;font-weight:600;text-underline-offset:.2em;display:inline-block;padding:.65rem 0}
+strong span {color:#175adb}
+a {color:#144eaf;font-weight:600;text-underline-offset:.2em;display:inline-block;padding:.65rem 0}
 a:focus-visible {outline:3px solid #165fc4;outline-offset:3px}
 main {padding:2rem 0 4rem}
 h1,h2,p,dl,dd {margin:0}
 h1 {font-size:clamp(1.7rem,5vw,2.25rem);letter-spacing:-.035em;margin-bottom:1rem}
 h2 {font-size:1.35rem;margin:2rem 0 .75rem}
-.card {background:white;border:1px solid #d6e2e8;border-radius:1rem;padding:1.25rem;overflow-wrap:anywhere}
-#identity {display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:1rem;border-top:4px solid #087e76}
+.card {background:white;border:1px solid #c6d7ef;border-radius:1rem;padding:1.25rem;overflow-wrap:anywhere}
+#identity {display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:1rem;border-top:4px solid #285fc3}
 #identity div:first-child {grid-column:1/-1}
-#identity dt,small,#status {color:#496276;font-size:.94rem}
+#identity dt,small,#status {color:#455c7d;font-size:.94rem}
 dd {font-weight:600;font-variant-numeric:tabular-nums}
 #name {font-size:1.4rem}
 small {display:block;font-weight:400}
@@ -38,9 +38,9 @@ small {display:block;font-weight:400}
 [hidden]{display:none!important}
 #record {display:grid;gap:1rem}
 #record h2 {margin:0;font-size:1.25rem}
-#record .panel {background:#155f7e;color:white;padding:1.25rem;border-radius:.45rem 2rem .45rem .45rem}
+#record .panel {background:#154eaf;color:white;padding:1.25rem;border-radius:.45rem 2rem .45rem .45rem}
 #record #identity {border:0;padding:0;margin-top:.75rem}
-#record #identity dt,.panel small {color:#deeff6}
+#record #identity dt,.panel small {color:#e4efff}
 #record .panel h2 {font-style:italic}
 .split,.line {display:flex;gap:1rem;flex-wrap:wrap}
 .line {justify-content:space-between;align-items:center;gap:.6rem}
@@ -52,44 +52,44 @@ small {display:block;font-weight:400}
 .panel li {padding:.8rem 0;border-top:1px solid #ffffff50}
 .panel li:last-child {padding-bottom:0}
 .panel p {margin-top:.6rem}
-button,input {font:inherit;min-height:44px;border-radius:.55rem;border:1px solid #c8e6f2;padding:.4rem .7rem;background:white;color:#123e53}
+button,input {font:inherit;min-height:44px;border-radius:.55rem;border:1px solid #c9dcff;padding:.4rem .7rem;background:white;color:#173567}
 button {font-weight:600;cursor:pointer}
-button:hover {background:#d9f3fa}
+button:hover {background:#dfecff}
 button:focus-visible,input:focus-visible {outline:3px solid #ffda65;outline-offset:3px}
 .panel .secondary {background:transparent;color:white}
-.panel .secondary:hover {background:#104761}
+.panel .secondary:hover {background:#183c85}
 #percent {font-size:2.5rem;font-weight:700}
-progress {width:100%;accent-color:#74f3d9}
+progress {width:100%;accent-color:#99e4ff}
 form {margin-top:1rem}
 form label {display:grid;gap:.25rem;margin-bottom:.8rem}
 form input {min-width:0;width:100%;box-sizing:border-box}
 main,nav {width:min(60rem,92%)}
-#record .panel {background:white;color:#15384b;border:1px solid #d5e2e7;border-radius:1.2rem;box-shadow:0 4px 14px #10345906}
+#record .panel {background:white;color:#192f59;border:1px solid #c9dafa;border-radius:1.2rem;box-shadow:0 4px 14px #10345906}
 #record .panel h2 {font-style:normal;letter-spacing:-.025em}
-#record .panel small {color:#486276;line-height:1.55}
-#record .patient {background:#115a73;color:white;border:0}
-#record .patient dt {color:#c6eaf9}
+#record .panel small {color:#425978;line-height:1.55}
+#record .patient {background:#164499;color:white;border:0}
+#record .patient dt {color:#e0edff}
 #record #identity {grid-template-columns:1.7fr 1.25fr 1fr 1fr;align-items:baseline}
 #record #identity div:first-child {grid-column:auto}
-#record .panel li {border-color:#dae6eb}
+#record .panel li {border-color:#dce6f8}
 #record .panel li>div:first-child {flex:1 1 11rem;min-width:0}
-#record .metric {background:#e2f6f1;border-color:#c0e8df}
-#percent {color:#056255}
-progress {accent-color:#047569}
-button,.panel .secondary {font-size:.94rem;background:white;color:#095b65;border-color:#abc8d2}
-button:hover,.panel .secondary:hover {background:#e2f6f1}
-#add,form button:not([type=button]),#schedule button:last-child {color:white;background:#006d65;border-color:#006d65}
-#schedule button:hover,#add:hover {background:#004d48}
-.panel input {border-color:#92afbc}
-#editor {background:#f4f8fa;padding:1rem;border-radius:1rem}
-#reminders {border-left:4px solid #008779;padding-left:.8rem;margin-top:.75rem}
+#record .metric {background:#e5efff;border-color:#b0ccff}
+#percent {color:#1248aa}
+progress {accent-color:#2361d4}
+button,.panel .secondary {font-size:.94rem;background:white;color:#194ba3;border-color:#aec8f3}
+button:hover,.panel .secondary:hover {background:#e5efff}
+#add,form button:not([type=button]),#schedule button:last-child {color:white;background:#1757c8;border-color:#1757c8}
+#schedule button:hover,#add:hover {background:#103c95}
+.panel input {border-color:#879fc7}
+#editor {background:#e4edff;padding:1rem;border-radius:1rem}
+#reminders {border-left:4px solid #397aee;padding-left:.8rem;margin-top:.75rem}
 #reminders:empty {display:none}
 #record summary {cursor:pointer;font-size:1.12rem;font-weight:650}
-#record summary:focus-visible {outline:3px solid #15807a}
+#record summary:focus-visible {outline:3px solid #205dd2}
 #record h3 {margin:1.25rem 0 .4rem;font-size:1.05rem}
 #record details li {padding:.6rem 0}
 #record .line button {padding-inline:.7rem}
-#signed-out a:first-of-type {background:#006d65;color:white;padding:.75rem 1.4rem;border-radius:.65rem;text-decoration:none}
+#signed-out a:first-of-type {background:#1757c8;color:white;padding:.75rem 1.4rem;border-radius:.65rem;text-decoration:none}
 #signed-out {padding:clamp(1.25rem,5vw,3rem)}
 #signed-out p {max-width:38rem;font-size:1.12rem}
 @media(max-width:42rem){
@@ -99,54 +99,54 @@ button:hover,.panel .secondary:hover {background:#e2f6f1}
  #record #identity div:first-child {grid-column:1/-1}
  #record .panel li>div:first-child {flex-basis:100%}
 }
-textarea {display:block;width:100%;resize:vertical;min-height:5rem;border:1px solid #92afbc;border-radius:.6rem;padding:.7rem;font:inherit}
+textarea {display:block;width:100%;resize:vertical;min-height:5rem;border:1px solid #879fc7;border-radius:.6rem;padding:.7rem;font:inherit}
 details label {display:block;margin-top:1rem}
 #optional {margin:1rem 0}
-#record .patient #identity small {color:#deeff6}
+#record .patient #identity small {color:#e4efff}
 #identity dd {overflow-wrap:anywhere}
 @media(max-width:42rem){#record #identity div:nth-child(2){grid-column:1/-1}}
 #percent {display:grid;place-items:center;width:8rem;height:8rem;border-radius:50%;font-size:1.8rem;margin:1rem auto}
 #bar {position:absolute;clip-path:inset(100%);width:1px}
 #week {display:grid;grid-template-columns:repeat(auto-fit,minmax(6.4rem,1fr));gap:.5rem;margin-top:1rem}
-#week div {text-align:center;background:#f1f6f8;padding:.65rem .1rem;border-radius:.65rem}
-#week div:last-child {background:#e2f6f1;border:1px solid #70b7ac}
+#week div {text-align:center;background:#eff5ff;padding:.65rem .1rem;border-radius:.65rem}
+#week div:last-child {background:#e5efff;border:1px solid #a2bfef}
 #week b {font-size:1.3rem}
 #record .storage {padding:1rem 1.25rem}
 .storage label {display:flex;align-items:center;gap:.6rem;font-weight:650}
-.storage #remember {width:1.25rem;min-height:1.25rem;accent-color:#006d65}
+.storage #remember {width:1.25rem;min-height:1.25rem;accent-color:#1757c8}
 #record .storage p {margin:0}
 #record .patient {padding:1rem 1.25rem}
 @media(min-width:52rem){#record #identity {grid-template-columns:2fr 1.3fr .85fr 1fr 1fr 1fr}}
-#next {color:#00675c}
+#next {color:#134ba8}
 #record .metric {text-align:center}
 #diagnoses {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.75rem}
-#record #diagnoses li {padding:.8rem 1rem;background:#edf6f8;border:0;border-radius:.8rem}
-#record .indication {display:block;color:#075f57;font-size:.98rem;font-weight:600;margin:.2rem 0}
+#record #diagnoses li {padding:.8rem 1rem;background:#eef5ff;border:0;border-radius:.8rem}
+#record .indication {display:block;color:#1449a6;font-size:.98rem;font-weight:600;margin:.2rem 0}
 #diagnosis {min-height:4.5rem}
 #record #known {display:flex;flex-wrap:wrap;gap:.45rem;margin:.3rem 0 .9rem}
 #known button {overflow-wrap:anywhere;max-width:100%;text-align:left}
 #record #diagnosisHelp {margin:0 0 .4rem}
 #diagnosisWarning:empty {display:none}
-#conditionChoice,#route {width:100%;min-width:0;max-width:100%;font:inherit;color:#123e53;background:white;border:1px solid #92afbc;border-radius:.55rem;min-height:46px;padding:.5rem}
-#conditionChoice:focus-visible,#route:focus-visible {outline:3px solid #00746c;outline-offset:3px}
+#conditionChoice,#route {width:100%;min-width:0;max-width:100%;font:inherit;color:#173567;background:white;border:1px solid #879fc7;border-radius:.55rem;min-height:46px;padding:.5rem}
+#conditionChoice:focus-visible,#route:focus-visible {outline:3px solid #175adb;outline-offset:3px}
 #editor label {min-width:0;grid-template-columns:minmax(0,1fr)}
-#dayPlan {min-width:0;border:1px solid #b9ced7;border-radius:.8rem;margin:1rem 0;padding:.85rem}
+#dayPlan {min-width:0;border:1px solid #b9cdf0;border-radius:.8rem;margin:1rem 0;padding:.85rem}
 #dayPlan legend {font-weight:650}
 #dayPlan div {display:flex;flex-wrap:wrap;gap:.4rem}
-#dayPlan button[aria-pressed=true] {background:#006d65;color:white}
-#editor #dayPlan label {display:flex;align-items:center;background:white;border-radius:.5rem;border:1px solid #b9ced7;min-height:44px;padding:.4rem .65rem;margin:0;cursor:pointer}
-#dayPlan input {width:1.1rem;min-height:1.1rem;accent-color:#006d65}
-#dayPlan label:has(:checked) {background:#def4ef;color:#075f57}
+#dayPlan button[aria-pressed=true] {background:#1757c8;color:white}
+#editor #dayPlan label {display:flex;align-items:center;background:white;border-radius:.5rem;border:1px solid #b9cdf0;min-height:44px;padding:.4rem .65rem;margin:0;cursor:pointer}
+#dayPlan input {width:1.1rem;min-height:1.1rem;accent-color:#1757c8}
+#dayPlan label:has(:checked) {background:#dceaff;color:#1449a6}
 #dayPlan small {margin:.65rem 0}
-#record .days {display:block;font-weight:650;font-size:.93rem;color:#174963;margin:.3rem 0}
+#record .days {display:block;font-weight:650;font-size:.93rem;color:#194790;margin:.3rem 0}
 #qr {display:block;width:min(100%,21rem);height:auto;margin:1rem auto;image-rendering:pixelated}
 #sharePanel .line {margin:.8rem 0}
-#sharePanel #consent {width:1.25rem;min-height:1.25rem;vertical-align:middle;accent-color:#006d65}
-#sharePanel #publish {background:#006d65;color:white;margin-top:1rem}
+#sharePanel #consent {width:1.25rem;min-height:1.25rem;vertical-align:middle;accent-color:#1757c8}
+#sharePanel #publish {background:#1757c8;color:white;margin-top:1rem}
 #sharePanel #publish:disabled {background:#536b75;cursor:not-allowed}
 #shareUrl {display:block;width:100%;margin:.4rem 0}
-.summary {background:#f1f7f9;padding:1rem;border-radius:.8rem;margin:1rem 0;overflow-wrap:anywhere}
-.summary p {border-top:1px solid #cddde3;padding:.75rem 0}
+.summary {background:#eff5ff;padding:1rem;border-radius:.8rem;margin:1rem 0;overflow-wrap:anywhere}
+.summary p {border-top:1px solid #cedcf0;padding:.75rem 0}
 .summary span {display:block}
 #record .summary h3,.summary h3 {margin:0}
 #shareStatus {font-weight:600}
@@ -154,60 +154,59 @@ details label {display:block;margin-top:1rem}
 #pageTitle{display:flex;gap:.55rem;align-items:center}
 #pageTitle svg{width:1.26em;height:1.26em;flex:none}
 #signed-out{padding:0;display:grid;grid-template-columns:40% 1fr;overflow:hidden;border-radius:1.4rem;box-shadow:0 12px 40px #14364c0d}
-#signed-out .art{display:grid;place-items:center;background:linear-gradient(115deg,#104c68,#116a7c);overflow:hidden;min-width:0}
+#signed-out .art{display:grid;place-items:center;background:linear-gradient(115deg,#102f78,#2666d9);overflow:hidden;min-width:0}
 #signed-out svg{width:140%;display:block;max-height:17rem}
 #signed-out .welcome{padding:clamp(1.25rem,4vw,2.5rem)}
 #signed-out h2{margin:0 0 .5rem;font-size:1.6rem;letter-spacing:-.035em}
-#signed-out p{font-size:1.05rem;color:#486276;margin-bottom:.7rem}
+#signed-out p{font-size:1.05rem;color:#425978;margin-bottom:.7rem}
 #signed-out a:last-child{margin-right:0}
 @media(max-width:42rem){#signed-out{grid-template-columns:1fr;text-align:center}#signed-out svg{width:100%;max-height:10rem}}
 
 header .brand{display:inline-flex;align-items:center;gap:.55rem;font-size:1.5rem;line-height:1;letter-spacing:-.055em}
-header .brand>span{color:#142f44}
-header .brand span span{color:#00746c}
+header .brand>span{color:#112951}
+header .brand span span{color:#175adb}
 header .brand svg{width:2.5rem;height:2.5rem;flex:none}
 header nav,header>div{min-height:4.5rem}
 @media(max-width:24rem){header .brand{font-size:1.25rem;gap:.35rem}header .brand svg{width:2rem;height:2rem}header small{font-size:.83rem}}
+
+body{min-height:100vh;background:linear-gradient(145deg,#dbe9ff,#eaeaff 75%,#dceaff) fixed}
+.art,#signed-out .art{background:radial-gradient(circle at 5% 105%,#ffffff0d 0 30%,transparent 30.4%),radial-gradient(circle at 96% 0%,#ffffff0d 0 28%,transparent 28.4%),linear-gradient(120deg,#102e78,#205ccd);min-height:10.5rem}
+.loginLogo{display:inline-flex;align-items:center;gap:.7rem;color:white;font-size:clamp(1.75rem,5vw,2.3rem);letter-spacing:-.055em}
+.loginLogo span{color:white}
+.loginLogo span span{color:#a6e1ff}
+.art .loginLogo svg,#signed-out .loginLogo svg{width:1.55em;height:1.55em}
+#record .patient{background:linear-gradient(120deg,#102e78,#205ccd);box-shadow:0 8px 20px #1238891a}
+#record .panel:not(.patient) h2,#record details.panel>summary{color:#173e8b}
+#record .panel:not(.patient){box-shadow:0 5px 18px #193f9009}
+@media(max-width:42rem){#signed-out .art{min-height:8.5rem}}
+#labList article {border-top:1px solid #ccdbf6;padding:1rem 0}
+#labList h4 {font-size:1.07rem;margin:0;color:#173e8b}
+#labList article div {margin-top:.65rem;border-left:3px solid #aac9ff;padding-left:.8rem}
+#labStatus {margin-bottom:1rem}
+#healthRecords summary {padding:.3rem 0}
 </style>
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2048%22%20width%3D%2240%22%20height%3D%2240%22%20aria-hidden%3D%22true%22%3E%3Crect%20width%3D%2248%22%20height%3D%2248%22%20rx%3D%2214%22%20fill%3D%22%2310566d%22%2F%3E%0A%3Cpath%20d%3D%22M10%2033V15a2%202%200%200%201%203.6-1.2L24%2028l10.4-14.2A2%202%200%200%201%2038%2015v18%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%224.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%0A%3Cpath%20d%3D%22M18.5%2031.5%2024%2037%2035%2022%22%20fill%3D%22none%22%20stroke%3D%22%2372ebce%22%20stroke-width%3D%224%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2048%22%20width%3D%2240%22%20height%3D%2240%22%20aria-hidden%3D%22true%22%3E%3Crect%20width%3D%2248%22%20height%3D%2248%22%20rx%3D%2214%22%20fill%3D%22%23163e99%22%2F%3E%0A%3Cpath%20d%3D%22M10%2033V15a2%202%200%200%201%203.6-1.2L24%2028l10.4-14.2A2%202%200%200%201%2038%2015v18%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%224.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%0A%3Cpath%20d%3D%22M18.5%2031.5%2024%2037%2035%2022%22%20fill%3D%22none%22%20stroke%3D%22%237fdbff%22%20stroke-width%3D%224%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E">
 </head>
 <body>
-<header><nav aria-label="Account"><strong class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><rect width="48" height="48" rx="14" fill="#10566d"/>
+<header><nav aria-label="Account"><strong class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><rect width="48" height="48" rx="14" fill="#163e99"/>
 <path d="M10 33V15a2 2 0 0 1 3.6-1.2L24 28l10.4-14.2A2 2 0 0 1 38 15v18" fill="none" stroke="white" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M18.5 31.5 24 37 35 22" fill="none" stroke="#72ebce" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg><span>Med<span>Track</span></span></strong>
+<path d="M18.5 31.5 24 37 35 22" fill="none" stroke="#7fdbff" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg><span>Med<span>Track</span></span></strong>
 <a id="sign-out" href="./" hidden>Sign Out</a></nav></header>
 <main>
 <h1 id="pageTitle"><svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true" fill="none">
  <g transform="translate(24 24) rotate(-43)">
- <rect x="-21" y="-10" width="42" height="20" rx="10" fill="#e2faf4" stroke="#10566d" stroke-width="2.5"/>
- <path d="M0-9h11a9 9 0 0 1 0 18H0Z" fill="#008778"/>
- <path d="M0-9V9" stroke="#10566d" stroke-width="2.3"/>
- <path d="M5-5h6q3 0 4 2" stroke="#97f2dc" stroke-width="2.5" stroke-linecap="round"/>
- <path d="M-15 3q1 2 4 2h6" stroke="#94dacf" stroke-width="2.5" stroke-linecap="round"/>
+ <rect x="-21" y="-10" width="42" height="20" rx="10" fill="#edf6ff" stroke="#163e99" stroke-width="2.5"/>
+ <path d="M0-9h11a9 9 0 0 1 0 18H0Z" fill="#3079ee"/>
+ <path d="M0-9V9" stroke="#163e99" stroke-width="2.3"/>
+ <path d="M5-5h6q3 0 4 2" stroke="#c5e4ff" stroke-width="2.5" stroke-linecap="round"/>
+ <path d="M-15 3q1 2 4 2h6" stroke="#a5c9ff" stroke-width="2.5" stroke-linecap="round"/>
  </g></svg>My Medications</h1>
 <section id="viewer" class="card" hidden><b>SMART Sandbox · Demo Only</b><div class="summary" id="snapshot"></div><p>This is a patient-entered snapshot, not a verified prescription. Times are in the sender’s local time.</p></section>
 <p id="error" role="alert"></p>
 <section class="card" id="signed-out" aria-label="Patient access" hidden>
-<div class="art" aria-hidden="true">
-        <svg viewBox="0 0 480 176" fill="none">
-          <circle cx="240" cy="88" r="126" fill="#fff" opacity=".04"/>
-          <circle cx="240" cy="88" r="88" fill="#fff" opacity=".06"/>
-          <path d="M0 97H99l10-14 12 30 14-52 12 36h186l8-11 12 25 13-42 10 28h104" stroke="#8ce2d6" stroke-width="2" opacity=".45"/>
-          <g transform="rotate(-7 230 86)">
-            <rect x="177" y="40" width="111" height="104" rx="16" fill="#103c55" opacity=".4"/>
-            <rect x="177" y="34" width="111" height="104" rx="16" fill="#fff"/>
-            <path d="M177 63V50q0-16 16-16h79q16 0 16 16v13" fill="#82e0cb"/>
-            <path d="M202 27v17m60-17v17" stroke="#123f59" stroke-width="8" stroke-linecap="round"/>
-            <path d="M195 83l6 6 11-13m-17 34 6 6 11-13" stroke="#00776d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M225 83h42m-42 27h26" stroke="#aacbd7" stroke-width="7" stroke-linecap="round"/>
-          </g>
-          <g transform="translate(285 113) rotate(-45)">
-            <rect x="-39" y="-17" width="78" height="34" rx="17" fill="#fff" stroke="#115a73" stroke-width="4"/>
-            <path d="M0-15h22a15 15 0 0 1 0 30H0Z" fill="#3ac3a9"/>
-            <path d="M8-8h14" stroke="#bff8e7" stroke-width="4" stroke-linecap="round"/>
-          </g>
-        </svg>
-      </div>
+<div class="art" aria-hidden="true"><strong class="loginLogo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><rect width="48" height="48" rx="14" fill="#ffffff"/>
+<path d="M10 33V15a2 2 0 0 1 3.6-1.2L24 28l10.4-14.2A2 2 0 0 1 38 15v18" fill="none" stroke="#163e99" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M18.5 31.5 24 37 35 22" fill="none" stroke="#1a74df" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg><span>Med<span>Track</span></span></strong></div>
       <div class="welcome">
   <h2>Patient Login</h2>
   <p>Sign in to see your medication schedule, track doses and check refill reminders.</p>
@@ -374,6 +373,14 @@ header nav,header>div{min-height:4.5rem}
 <section class="panel"><h2>Last 7 Days</h2><small>Taken / scheduled · Days without a recorded plan show no data.</small><div id="week"></div></section>
 <details class="panel"><summary>Medication History</summary><p>Latest 100 check-ins. Editing or removing today’s doses updates today’s log.</p><ul id="log"></ul></details>
 <section class="panel"><h2>Refill Reminders</h2><small>Estimates use complete doses remaining or the dispensing date and days of supply. Update the count after a refill. Reminders appear at three days of supply or less, or on your chosen date.</small><ul id="refills"></ul></section>
+<details class="panel" id="healthRecords">
+  <summary>Health Records</summary>
+  <h3>Laboratory Results</h3>
+  <p id="labStatus" role="status">Loading laboratory history…</p>
+  <div id="labList"></div>
+  <button id="labMore" hidden>Show More Results</button>
+  <button id="labRetry" hidden>Try Again</button>
+</details>
 <details class="panel"><summary>My Health Notes</summary>
 <p>These notes follow your device storage choice and are not sent to your care team.</p>
 
@@ -1198,7 +1205,7 @@ function dashboard(client) {
     }
     const total = doses.length;
     byId("percent").textContent = total ? Math.round(100*count/total)+"%" : "—";
-    byId("percent").style.background = "radial-gradient(closest-side,#e2f6f1 81%,transparent 82%),conic-gradient(#00786a "+(total ? 100*count/total : 0)+"%,#bedfd9 0)";
+    byId("percent").style.background = "radial-gradient(closest-side,#e5efff 81%,transparent 82%),conic-gradient(#1e5ad2 "+(total ? 100*count/total : 0)+"%,#c4d8fa 0)";
     byId("bar").hidden = !total;
     byId("bar").max = total || 1;
     byId("bar").value = count;
@@ -1242,6 +1249,180 @@ function dashboard(client) {
   window.addEventListener("focus",tick);
 }
 
+// Read a FHIR CodeableConcept for the test name, coded result or interpretation.
+function concept(value) {
+  const codes = value?.coding || [];
+  return value?.text || codes.find(c=>c.display)?.display || codes.find(c=>c.code)?.code || "";
+}
+
+// Keep the result's original precision, comparator and unit, including a zero value.
+function labQuantity(q) {
+  if (q?.value == null) return "";
+  return [(q.comparator || "")+q.value,q.unit || q.code].filter(Boolean).join(" ");
+}
+
+// Read the reported result from an Observation or component without interpreting it.
+function labValue(item) {
+  return labQuantity(item.valueQuantity) || concept(item.valueCodeableConcept) ||
+    item.valueString || (item.valueBoolean != null ? String(item.valueBoolean) : "") ||
+    (item.valueInteger != null ? String(item.valueInteger) : "") ||
+    concept(item.dataAbsentReason) || (item.component?.length ? "See components below" : "Not reported");
+}
+
+// Show each reference range supplied by the laboratory, including one-sided limits.
+function labRange(range) {
+  const low = labQuantity(range.low), high = labQuantity(range.high);
+  const bounds = low && high ? low+" – "+high : low ? "Lower limit "+low : high ? "Upper limit "+high : "";
+  return [concept(range.type),...(range.appliesTo || []).map(concept),bounds,range.text].filter(Boolean).join(" · ");
+}
+
+// Show one dated observation with its own status and any nested component results.
+function labCard(obs) {
+  const card = document.createElement("article");
+  const heading = document.createElement("h4");
+  heading.textContent = concept(obs.code) || "Unnamed observation";
+  const meta = document.createElement("small");
+  const date = obs.effectiveDateTime || obs.effectivePeriod?.start || obs.effectiveInstant || obs.issued;
+  meta.textContent = [date && ((!obs.effectiveDateTime && date===obs.issued ? "Issued " : "")+displayDate(date)+(date.includes("T") ? " · "+date.split("T")[1] : "")),
+    obs.status && "Status: "+obs.status.replaceAll("-"," ")].filter(Boolean).join(" · ");
+  card.append(heading,meta);
+
+  // Place each value with its own reference range and interpretation.
+  function addResult(item) {
+    const row = document.createElement("div");
+    const value = document.createElement("b");
+    value.textContent = (item===obs ? "" : (concept(item.code) || "Component")+": ")+labValue(item);
+    row.append(value);
+    const ranges = (item.referenceRange || []).map(labRange).filter(Boolean);
+    const interpretation = (item.interpretation || []).map(concept).filter(Boolean);
+    for (const [label,parts] of [["Reference range",ranges],["Interpretation",interpretation]]) {
+      if (!parts.length) continue;
+      const note = document.createElement("small");
+      note.textContent = label+": "+parts.join(" / ");
+      row.append(note);
+    }
+    card.append(row);
+  }
+  if (obs.status === "entered-in-error" || obs.status === "cancelled") {
+    const message = document.createElement("p");
+    message.textContent = "Result withheld because of its status.";
+    card.append(message);
+  } else {
+    addResult(obs);
+    for (const component of obs.component || []) addResult(component);
+  }
+  return card;
+}
+
+// Search the authorized patient's full laboratory history. In fhirclient 3.0.1,
+// pageLimit zero follows every next link. Never merge another patient's results.
+async function loadLabs(client) {
+  const id = client.patient.id;
+  const status = byId("labStatus"), list = byId("labList"), more = byId("labMore");
+  const retry = byId("labRetry");
+  list.replaceChildren();
+  retry.hidden = more.hidden = true;
+  status.textContent = "Loading laboratory history…";
+  if (!id) {
+    status.textContent = "Sign in again to select a patient.";
+    return;
+  }
+  const query = "Observation?patient="+encodeURIComponent(id);
+  const base = client.state.serverUrl.replace(/\/+$/,"");
+  const reference = "Patient/"+id;
+  let pages = 0;
+
+  // Require the signed-in subject and an explicit laboratory category even
+  // when an older FHIR server accepts a search parameter but ignores it.
+  function belongs(item) {
+    const ref = item?.subject?.reference?.replace(/\/_history\/[^/]+$/,"");
+    return item?.resourceType === "Observation" && (ref===reference || ref===base+"/"+reference);
+  }
+
+  // Classify by category code, never by a predefined set of test names.
+  function isLab(item) {
+    return item.category?.some(c=>c.coding?.some(k=>k.code==="laboratory"));
+  }
+
+  // Read every Bundle with the existing SMART client and count completed pages.
+  async function search(path) {
+    const records = [];
+    pages = 0;
+    await client.request(path,{pageLimit:0,onPage(bundle) {
+      pages++;
+      for (const entry of bundle.entry || []) {
+        if (entry.resource?.resourceType==="OperationOutcome" &&
+            entry.resource.issue?.some(i=>["error","fatal"].includes(i.severity))) throw Error("Search error");
+        if (entry.search?.mode!=="include" && entry.resource?.resourceType==="Observation") records.push(entry.resource);
+      }
+      status.textContent = "Loading laboratory history · "+pages+" pages read";
+    }});
+    if (!pages) throw Error("No search bundle");
+    return records;
+  }
+
+  try {
+    let rows = [], fallback = false;
+    try {
+      rows = (await search(query+"&category=laboratory")).filter(belongs).filter(isLab);
+    } catch (error) {
+      if (![400,422,501].includes(error.status ?? error.response?.status)) throw error;
+    }
+    if (!rows.length) {
+      fallback = true;
+      const all = await search(query+"&_count=20");
+      const own = all.filter(belongs);
+      rows = own.filter(isLab);
+      if (!rows.length) {
+        status.textContent = all.length && !own.length ? "The server returned observations whose patient could not be verified. None are shown." :
+          own.length ? "No laboratory observations found. Checked "+own.length+" patient observations. None were categorized as laboratory." :
+          "No laboratory results found. The server returned no observations for this patient. Access may also be limited.";
+        retry.hidden = false;
+        return;
+      }
+    }
+    const unique = new Map();
+    for (const item of rows) unique.set(item.id || item,item);
+    const items = [...unique.values()];
+    // Sort by the observation's effective time and fall back to its issue date.
+    function time(item) {
+      return Date.parse(item.effectiveDateTime || item.effectivePeriod?.start || item.effectiveInstant || item.issued || "0001-01-01");
+    }
+    items.sort((a,b)=>time(b)-time(a));
+    let shown = 0;
+    // Limit only the number of visible cards. The complete history is already loaded.
+    function showMore() {
+      for (const item of items.slice(shown,shown+20)) {
+        list.append(labCard(item));
+        shown++;
+      }
+      more.hidden = shown>=items.length;
+      status.textContent = items.length+" laboratory observation"+(items.length===1?"":"s")+" · Showing "+shown+" · Newest first · "+pages+" search page"+(pages===1?"":"s")+(fallback?" · Checked all observation categories":"");
+    }
+    more.onclick = showMore;
+    showMore();
+  } catch (error) {
+    list.replaceChildren();
+    status.textContent = [401,403].includes(error.status ?? error.response?.status) ?
+      "Laboratory access was denied. Sign in again and allow Observation access." :
+      "We couldn’t load the full laboratory history. Your medication plan is still available.";
+    retry.hidden = false;
+  }
+}
+
+// Only request laboratory records when the patient opens Health Records.
+function setupLabs(client) {
+  const panel = byId("healthRecords");
+  let loaded = false;
+  panel.ontoggle = () => {
+    if (panel.open && !loaded) {
+      loaded = true;
+      loadLabs(client);
+    }
+  };
+  byId("labRetry").onclick = () => loadLabs(client);
+}
+
 // Resume SMART sign-in and request Patient first. Name, gender, birth date and age
 // stay visible even if the separate Observation request fails.
 async function start() {
@@ -1267,6 +1448,7 @@ async function start() {
     return;
   }
   try {
+    setupLabs(client);
     dashboard(client);
   } catch {
     byId("error").textContent = "Your medication schedule could not load. Please allow browser session storage and sign in again.";

@@ -6,64 +6,55 @@
   <title>Patient Sign-In | MedTrack</title>
   <style>
     *{box-sizing:border-box}
-    body{margin:0;background:#f4f8fa;color:#142f44;font:1rem/1.55 system-ui,sans-serif}
-    header{background:white;border-bottom:1px solid #dce5ea}
+    body{margin:0;background:#e4edff;color:#112951;font:1rem/1.55 system-ui,sans-serif}
+    header{background:white;border-bottom:1px solid #cadbf7}
     header div{width:min(60rem,92%);margin:auto;display:flex;align-items:center;justify-content:space-between;gap:.6rem;min-height:4.5rem}
     strong{font-size:1.25rem;letter-spacing:-.04em}
-    strong span{color:#00746c}
-    small{color:#496276;font-size:.94rem}
+    strong span{color:#175adb}
+    small{color:#455c7d;font-size:.94rem}
     main{width:min(31rem,92%);margin:clamp(1.5rem,10vh,7rem) auto 2rem;text-align:center}
-    section{background:white;border:1px solid #d5e2e7;border-radius:1.4rem;overflow:hidden;box-shadow:0 12px 40px #14364c0d}
-    .art{background:linear-gradient(115deg,#104c68,#116a7c);display:grid;place-items:center}
+    section{background:white;border:1px solid #c9dafa;border-radius:1.4rem;overflow:hidden;box-shadow:0 12px 40px #14364c0d}
+    .art{background:linear-gradient(115deg,#102f78,#2666d9);display:grid;place-items:center}
     .art svg{width:100%;max-height:11rem;display:block}
     .body{padding:clamp(1.25rem,5vw,2.25rem)}
     h1{font-size:clamp(1.4rem,5vw,1.8rem);line-height:1.25;letter-spacing:-.035em;margin:0 auto .8rem}
-    p{color:#486276;margin:0 auto;max-width:36ch}
-    #progress{height:.38rem;background:#dcf1ed;border-radius:1rem;overflow:hidden;margin:1.6rem auto .85rem}
-    #progress:after{content:"";display:block;width:40%;height:100%;border-radius:inherit;background:#00776d;animation:move 1.6s ease-in-out infinite alternate}
+    p{color:#425978;margin:0 auto;max-width:36ch}
+    #progress{height:.38rem;background:#d9e8ff;border-radius:1rem;overflow:hidden;margin:1.6rem auto .85rem}
+    #progress:after{content:"";display:block;width:40%;height:100%;border-radius:inherit;background:#1c5bce;animation:move 1.6s ease-in-out infinite alternate}
     @keyframes move{to{transform:translateX(150%)}}
     @media(prefers-reduced-motion:reduce){#progress:after{animation:none;width:100%}}
-    #status{font-weight:600;color:#00675c;font-size:.94rem}
-    a{display:inline-block;padding:.7rem 1rem;color:#006b66;font-weight:600;text-underline-offset:.2em}
+    #status{font-weight:600;color:#134ba8;font-size:.94rem}
+    a{display:inline-block;padding:.7rem 1rem;color:#144eaf;font-weight:600;text-underline-offset:.2em}
     a:focus-visible{outline:3px solid #165fc4;outline-offset:3px}
     main>a{margin-top:.75rem}
-    #error a{background:#006d65;color:white;border-radius:.65rem;text-decoration:none;margin-top:1.25rem}
+    #error a{background:#1757c8;color:white;border-radius:.65rem;text-decoration:none;margin-top:1.25rem}
   
 header .brand{display:inline-flex;align-items:center;gap:.55rem;font-size:1.5rem;line-height:1;letter-spacing:-.055em}
-header .brand>span{color:#142f44}
-header .brand span span{color:#00746c}
+header .brand>span{color:#112951}
+header .brand span span{color:#175adb}
 header .brand svg{width:2.5rem;height:2.5rem;flex:none}
 header nav,header>div{min-height:4.5rem}
 @media(max-width:24rem){header .brand{font-size:1.25rem;gap:.35rem}header .brand svg{width:2rem;height:2rem}header small{font-size:.83rem}}
+
+body{min-height:100vh;background:linear-gradient(145deg,#dbe9ff,#eaeaff 75%,#dceaff) fixed}
+.art,#signed-out .art{background:radial-gradient(circle at 5% 105%,#ffffff0d 0 30%,transparent 30.4%),radial-gradient(circle at 96% 0%,#ffffff0d 0 28%,transparent 28.4%),linear-gradient(120deg,#102e78,#205ccd);min-height:10.5rem}
+.loginLogo{display:inline-flex;align-items:center;gap:.7rem;color:white;font-size:clamp(1.75rem,5vw,2.3rem);letter-spacing:-.055em}
+.loginLogo span{color:white}
+.loginLogo span span{color:#a6e1ff}
+.art .loginLogo svg,#signed-out .loginLogo svg{width:1.55em;height:1.55em}
+
 </style>
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2048%22%20width%3D%2240%22%20height%3D%2240%22%20aria-hidden%3D%22true%22%3E%3Crect%20width%3D%2248%22%20height%3D%2248%22%20rx%3D%2214%22%20fill%3D%22%2310566d%22%2F%3E%0A%3Cpath%20d%3D%22M10%2033V15a2%202%200%200%201%203.6-1.2L24%2028l10.4-14.2A2%202%200%200%201%2038%2015v18%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%224.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%0A%3Cpath%20d%3D%22M18.5%2031.5%2024%2037%2035%2022%22%20fill%3D%22none%22%20stroke%3D%22%2372ebce%22%20stroke-width%3D%224%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2048%22%20width%3D%2240%22%20height%3D%2240%22%20aria-hidden%3D%22true%22%3E%3Crect%20width%3D%2248%22%20height%3D%2248%22%20rx%3D%2214%22%20fill%3D%22%23163e99%22%2F%3E%0A%3Cpath%20d%3D%22M10%2033V15a2%202%200%200%201%203.6-1.2L24%2028l10.4-14.2A2%202%200%200%201%2038%2015v18%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%224.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%0A%3Cpath%20d%3D%22M18.5%2031.5%2024%2037%2035%2022%22%20fill%3D%22none%22%20stroke%3D%22%237fdbff%22%20stroke-width%3D%224%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E">
 </head>
 <body>
-  <header><div><strong class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><rect width="48" height="48" rx="14" fill="#10566d"/>
+  <header><div><strong class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><rect width="48" height="48" rx="14" fill="#163e99"/>
 <path d="M10 33V15a2 2 0 0 1 3.6-1.2L24 28l10.4-14.2A2 2 0 0 1 38 15v18" fill="none" stroke="white" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M18.5 31.5 24 37 35 22" fill="none" stroke="#72ebce" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg><span>Med<span>Track</span></span></strong><small>Patient Login</small></div></header>
+<path d="M18.5 31.5 24 37 35 22" fill="none" stroke="#7fdbff" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg><span>Med<span>Track</span></span></strong><small>Patient Login</small></div></header>
   <main>
     <section aria-labelledby="title">
-      <div class="art" aria-hidden="true">
-        <svg viewBox="0 0 480 176" fill="none">
-          <circle cx="240" cy="88" r="126" fill="#fff" opacity=".04"/>
-          <circle cx="240" cy="88" r="88" fill="#fff" opacity=".06"/>
-          <path d="M0 97H99l10-14 12 30 14-52 12 36h186l8-11 12 25 13-42 10 28h104" stroke="#8ce2d6" stroke-width="2" opacity=".45"/>
-          <g transform="rotate(-7 230 86)">
-            <rect x="177" y="40" width="111" height="104" rx="16" fill="#103c55" opacity=".4"/>
-            <rect x="177" y="34" width="111" height="104" rx="16" fill="#fff"/>
-            <path d="M177 63V50q0-16 16-16h79q16 0 16 16v13" fill="#82e0cb"/>
-            <path d="M202 27v17m60-17v17" stroke="#123f59" stroke-width="8" stroke-linecap="round"/>
-            <path d="M195 83l6 6 11-13m-17 34 6 6 11-13" stroke="#00776d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M225 83h42m-42 27h26" stroke="#aacbd7" stroke-width="7" stroke-linecap="round"/>
-          </g>
-          <g transform="translate(285 113) rotate(-45)">
-            <rect x="-39" y="-17" width="78" height="34" rx="17" fill="#fff" stroke="#115a73" stroke-width="4"/>
-            <path d="M0-15h22a15 15 0 0 1 0 30H0Z" fill="#3ac3a9"/>
-            <path d="M8-8h14" stroke="#bff8e7" stroke-width="4" stroke-linecap="round"/>
-          </g>
-        </svg>
-      </div>
+      <div class="art" aria-hidden="true"><strong class="loginLogo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><rect width="48" height="48" rx="14" fill="#ffffff"/>
+<path d="M10 33V15a2 2 0 0 1 3.6-1.2L24 28l10.4-14.2A2 2 0 0 1 38 15v18" fill="none" stroke="#163e99" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M18.5 31.5 24 37 35 22" fill="none" stroke="#1a74df" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg><span>Med<span>Track</span></span></strong></div>
       <div class="body">
         <h1 id="title">Starting Patient Sign-In</h1>
         <div id="loading">
