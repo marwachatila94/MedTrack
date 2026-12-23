@@ -91,47 +91,101 @@ MedTrack checks returned patient references against the selected patient. Medica
 
 If the laboratory category search is unsupported or empty, the app searches the patient's observations and checks for an explicit laboratory category locally. It groups results by test and displays earlier results, components, units, reference ranges, interpretation, status and dates when supplied.
 
-## Requirement 3 — SMART workflow and settings
+## Requirement 3 — SMART Workflow and Settings
 
-MedTrack runs as static HTML, CSS and JavaScript. It uses the [SMART Health IT R4 sandbox](https://launch.smarthealthit.org/), the SMART JavaScript client (`fhirclient@3.0.1`) and `qrcode-generator@1.4.4`. Both libraries load from jsDelivr. There is no build step, application backend or application database.
+MedTrack uses SMART App Launch with OAuth 2.0 for authorization and OpenID Connect for user identity. The [SMART JavaScript Client Library](https://docs.smarthealthit.org/client-js/) (`fhirclient@3.0.1`) manages the authorization flow and authenticated FHIR requests in the browser.
 
-### Public configuration
+### SMART Application Configuration
 
-| Setting | Value |
+| Component | MedTrack implementation |
 | --- | --- |
-| Launch mode | Patient Standalone, SMART Health IT R4 simulator |
-| Client type and ID | Public browser client, `my_web_app` |
-| Launch URL | [https://marwachatila94.github.io/MedTrack/launch.html](https://marwachatila94.github.io/MedTrack/launch.html) |
-| Redirect URI | `https://marwachatila94.github.io/MedTrack/index.html` |
+| Launch type | Patient standalone (simulator type `3`). Patients open MedTrack independently of an EHR interface. The `launch/patient` scope requests the selected patient’s context. |
+| FHIR server | [SMART Health IT R4 Sandbox](https://launch.smarthealthit.org/). MedTrack encodes `launchOptions` to construct `sandboxIss` using `https://launch.smarthealthit.org/v/r4/sim/{encoded launchOptions}/fhir`. |
 | Default FHIR issuer (`iss`) | `https://launch.smarthealthit.org/v/r4/sim/WzMsIiIsIiIsIkFVVE8iLDAsMCwwLCIiLCIiLCIiLCIiLCIiLCIiLCIiLDAsMSwiIl0/fhir` |
-| Authorization flow | OAuth 2.0 authorization code through SMART App Launch |
+| Client ID | `my_web_app` identifies MedTrack to the authorization server. This public browser client uses no client secret. |
+| Launch URL | [https://marwachatila94.github.io/MedTrack/launch.html](https://marwachatila94.github.io/MedTrack/launch.html) |
+| Redirect URI | The SDK resolves `index.html` to `https://marwachatila94.github.io/MedTrack/index.html`. The authorization server returns the browser to this address after approval. |
+| Authorization method | OAuth 2.0 authorization code flow with Proof Key for Code Exchange (PKCE) using S256. |
+| Resource access | Patient-specific, read-only access. MedTrack does not create, update or delete FHIR resources on the source server. |
 
-These values are supplied by the application. Reviewers can leave all simulator defaults unchanged.
+The application supplies these settings automatically. Reviewers can leave the simulator defaults unchanged.
 
-### Authentication and data access
-
-1. `launch.html` calls `FHIR.oauth2.authorize()` for a standalone patient launch. The SDK discovers the authorization and token endpoints from the issuer and requests an authorization code. The sandbox advertises S256 support, so the SDK uses Proof Key for Code Exchange (PKCE). It generates a random verifier and sends its S256 challenge with the authorization request.
-2. The client resolves the relative redirect URI `index.html` against the deployed site. After approval, the sandbox redirects to that URI with a short-lived authorization code and state. During `FHIR.oauth2.ready()`, the SDK exchanges the code at the token endpoint with the original PKCE verifier and `grant_type=authorization_code`. The SDK uses the resulting access token for authorized FHIR requests, beginning with `client.patient.read()`.
-3. Searches use `client.patient.id` and follow FHIR pagination. All EHR access is read-only. Personal entries, reviews and check-ins are never written back to the FHIR server.
-
-**Requested SMART scopes**
-
-```text
-launch/patient openid fhirUser patient/Patient.read patient/Observation.read patient/MedicationRequest.read patient/MedicationStatement.read patient/Condition.read patient/Immunization.read patient/AllergyIntolerance.read
-```
+### Requested SMART Scopes
 
 | Scope | Purpose |
 | --- | --- |
-| `launch/patient` | Requests the patient context selected during launch. |
-| `openid` and `fhirUser` | Request OpenID Connect identity information and the signed-in user’s FHIR reference. |
-| `patient/Patient.read` | Reads the selected patient’s demographics. |
-| Remaining six resource-specific read scopes | Allow patient-scoped reads and searches for the six named clinical resource types in Requirement 2. The app requests each type individually. |
+| `launch/patient` | Requests the selected patient’s context during standalone launch. |
+| `openid` | Requests an ID token through OpenID Connect. |
+| `fhirUser` | Requests the signed-in user’s FHIR resource reference in the ID token. |
+| `patient/Patient.read` | Retrieves patient demographics. |
+| `patient/Observation.read` | Retrieves laboratory results, vital signs and clinical measurements. |
+| `patient/MedicationRequest.read` | Retrieves prescriptions and available dosage instructions. |
+| `patient/MedicationStatement.read` | Retrieves documented medication use for reconciliation. |
+| `patient/Condition.read` | Retrieves diagnoses and medical conditions. |
+| `patient/Immunization.read` | Retrieves vaccination history. |
+| `patient/AllergyIntolerance.read` | Retrieves allergies, intolerances and recorded reactions. |
 
-### Source walkthrough
+The server may grant fewer permissions than requested. If a clinical resource is unavailable or access is denied, MedTrack displays a message in the affected section. The dashboard requires access to the selected patient’s record.
 
-- [Launch configuration and authorization](https://github.com/marwachatila94/MedTrack/blob/bce93ed35ac11962b481d3c0b2463c0ab14356c9/launch.html#L83-L110) shows the simulator settings, client ID, scopes, issuer and redirect URI.
-- [Callback and patient read](https://github.com/marwachatila94/MedTrack/blob/bce93ed35ac11962b481d3c0b2463c0ab14356c9/index.html#L2141-L2177) shows how MedTrack resumes the session and retrieves the patient. The [pinned SDK](https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js) handles the token exchange internally.
-- [Patient-scoped searches](https://github.com/marwachatila94/MedTrack/blob/bce93ed35ac11962b481d3c0b2463c0ab14356c9/index.html#L880-L914) show permission checks, pagination and patient filtering.
+### Authentication and Authorization Workflow
+
+**1. Initiating authorization**
+
+In `launch.html`, MedTrack starts the standalone launch with the following settings.
+
+```javascript
+FHIR.oauth2.authorize({
+    clientId: "my_web_app",
+    scope: "launch/patient openid fhirUser patient/Patient.read patient/Observation.read patient/MedicationRequest.read patient/MedicationStatement.read patient/Condition.read patient/Immunization.read patient/AllergyIntolerance.read",
+    redirectUri: "index.html",
+    iss: sandboxIss
+});
+```
+
+The SDK discovers the authorization and token endpoints through `{iss}/.well-known/smart-configuration`. It generates a random `state` value to associate the response with the initiating browser session. For PKCE, it creates a random `code_verifier`, retains it in the browser and sends the derived S256 `code_challenge` with the authorization request.
+
+**2. Patient authentication and authorization**
+
+The patient selects a synthetic account in the SMART Health IT sandbox, signs in and approves the requested access. The authorization server redirects the browser to `index.html` with a short-lived authorization code and the corresponding `state` value.
+
+**3. Authorization-code exchange**
+
+In `index.html`, MedTrack resumes the launch.
+
+```javascript
+client = await FHIR.oauth2.ready();
+```
+
+The SDK retrieves the session associated with `state` and sends the authorization code and original PKCE verifier to the token endpoint using `grant_type=authorization_code`. The server checks the verifier against the earlier challenge. This helps prevent someone who intercepts the code from redeeming it. The resulting access token is a temporary credential for requests within the granted permissions.
+
+**4. Authenticated FHIR data retrieval**
+
+MedTrack reads the selected patient’s demographics.
+
+```javascript
+const patient = await client.patient.read();
+```
+
+MedTrack reuses the authenticated client throughout the dashboard. Searches use `client.patient.id` to identify the selected patient and `client.request()` to retrieve clinical records across result pages. The SDK supplies the access token in the HTTP authorization header. The example below uses a placeholder.
+
+```http
+Authorization: Bearer {access_token}
+```
+
+### SMART Authorization Sequence
+
+`launch.html` → Endpoint discovery → Patient login and approval → Authorization code returned to `index.html` → PKCE token exchange → Authenticated FHIR requests → **My Health Dashboard**
+
+See the [workflow diagram](#workflow-diagram) for the sequence of interactions.
+
+### Relevant Source Code
+
+- [SMART launch configuration and authorization](https://github.com/marwachatila94/MedTrack/blob/main/launch.html#L83-L110)
+- [Authorization callback and patient retrieval](https://github.com/marwachatila94/MedTrack/blob/main/index.html#L2141-L2177)
+- [Patient-specific FHIR requests and permission handling](https://github.com/marwachatila94/MedTrack/blob/main/index.html#L880-L914)
+- [SMART JavaScript SDK 3.0.1](https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js)
+
+MedTrack runs as static HTML, CSS and JavaScript without a build step, application backend or database. The SMART SDK and `qrcode-generator@1.4.4` load from jsDelivr.
 
 ## Requirement 4 — Accurate and understandable information
 
