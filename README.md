@@ -42,7 +42,7 @@ The [original SMART patient application](https://github.com/samoanGuy7/Smart-App
 | --- | --- |
 | **Overview** | Check active medication and dose counts, unresolved discrepancies, the next scheduled dose, upcoming refills and seven-day adherence. |
 | **Medications** | Review active and historical EHR entries, maintain a personal plan, check dose history and prepare a medication summary for a provider. |
-| **Reconciliation** | Review each medication, document differences, add missing medications and print or save a review summary as a PDF. |
+| **Reconciliation** | Review each medication, document differences, add missing medications and save review notes. |
 | **Health Records** | Explore diagnoses, laboratory history, vaccinations, allergies and intolerances, vital signs and personal health notes. |
 
 The patient information panel displays name, birth date, calculated age, gender, weight and height when available.
@@ -52,13 +52,13 @@ The patient information panel displays name, birth date, calculated age, gender,
 1. **Review the record.** Open **Reconciliation** to compare EHR prescriptions and medication statements with patient-reported entries. Prior prescriptions remain visible for context.
 2. **Describe actual use.** Under **What I Take**, report whether the medication is taken as prescribed, taken at a different strength, dose or frequency, discontinued, unfamiliar or uncertain. Add review notes and save the response.
 3. **Check the active list.** **Active Medications** combines eligible active EHR entries and the personal plan. An active order alone does not establish that the patient takes it. Saving **I no longer take this medication** removes that entry from the active list. When a personal schedule is linked, MedTrack asks before stopping its reminders.
-4. **Prepare for a visit.** Use **Generate Review Summary** for a record of discrepancies and saved notes. Use the medication-only summary under **Medications** to show what the patient currently takes.
+4. **Prepare for a visit.** Check saved responses in **Reconciliation**. To share selected medications, open **Medications → SMART Health Link & QR Code**.
 
 MedTrack uses saved associations and conservative name, strength and route comparisons. It flags potential duplicates and differences for review. Brand names, equivalent doses and different units may require manual review. A patient or clinician should verify the final list.
 
 ### Medication management and adherence
 
-- Record medication name, strength, dose and route separately. Add optional diagnoses, dosage form, treatment dates, instructions and prescriber details.
+- Select the **Add Medication** heading in **Medications** to expand the entry form. Record medication name, strength, dose and route separately. Add optional diagnoses, dosage form, treatment dates, instructions and prescriber details.
 - Choose dosing days and times, including weekday and weekend schedules. Log as-needed (PRN) doses separately. Only the personal plan creates reminders.
 - Mark scheduled doses as taken or missed, undo a check-in or snooze a due reminder for ten minutes. Medication History shows up to 100 recent check-ins.
 - Estimate refill timing from remaining doses or dispensing date and days of supply, or set a reminder date. Reminders appear in the open dashboard. The app does not deliver background notifications or order refills.
@@ -183,8 +183,8 @@ See the [workflow diagram](#workflow-diagram) for the sequence of interactions.
 ### Relevant Source Code
 
 - [SMART launch configuration and authorization](https://github.com/marwachatila94/MedTrack/blob/main/launch.html#L83-L110)
-- [Authorization callback and patient retrieval](https://github.com/marwachatila94/MedTrack/blob/main/index.html#L2141-L2177)
-- [Patient-specific FHIR requests and permission handling](https://github.com/marwachatila94/MedTrack/blob/main/index.html#L880-L914)
+- [Authorization callback and patient retrieval](https://github.com/marwachatila94/MedTrack/blob/main/index.html#L2154-L2193)
+- [Patient-specific FHIR requests and permission handling](https://github.com/marwachatila94/MedTrack/blob/main/index.html#L900-L926)
 - [SMART JavaScript SDK 3.0.1](https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js)
 
 MedTrack runs as static HTML, CSS and JavaScript without a build step, application backend or database. The SMART SDK and `qrcode-generator@1.4.4` load from jsDelivr.
@@ -208,7 +208,7 @@ The seven-day adherence calculation above reports the number of days with eligib
 
 - **Synthetic data.** MedTrack uses fictional patients from the SMART Health IT R4 sandbox. All manually entered medications, diagnoses, notes and demonstration examples must also be fictional. Free-text fields can contain sensitive details, so review them before sharing or recording.
 - **Read-only access.** MedTrack requests records for the patient selected during SMART authorization. Saving a review, marking a dose as taken or reporting a discontinued medication changes the patient's local plan or history. None of these actions creates, updates or deletes a FHIR resource on the source server.
-- **Secret protection.** MedTrack uses a public client ID and requires no client secret. The SMART JavaScript library manages the access token in the browser tab’s `sessionStorage`. **Sign Out** clears that storage. The app excludes the token from the saved plan, printable review and shared medication list. Keep passwords, authorization codes, tokens and callback URLs out of GitHub and screen recordings.
+- **Secret protection.** MedTrack uses a public client ID and requires no client secret. The SMART JavaScript library manages the access token in the browser tab’s `sessionStorage`. **Sign Out** clears that storage. The app excludes the token from the saved plan and shared medication list. Keep passwords, authorization codes, tokens and callback URLs out of GitHub and screen recordings.
 - **Browser storage.** By default, signing out clears patient-entered data. With **Settings → Remember on This Device** enabled, the plan, reviews, notes and dose history remain in unencrypted `localStorage` after sign-out. MedTrack separates entries by FHIR server and patient ID, but anyone with browser access may be able to read them. Use this option only on a private device. Turning it off and confirming removal deletes the persistent copy.
 - **Sharing safeguards.** Previewing the medication list requires no upload. After the patient confirms the data is fictional, the browser encrypts the snapshot and uploads it to the public demo service `api.vaxx.link`. The decryption key travels in the URL fragment after `#`, which the browser omits from the page request. Anyone with the complete link or QR code can read the snapshot. The link has no configured expiry, and signing out does not revoke it.
 - **Implementation limits.** Missing EHR records, incomplete check-ins and differences in medication names can affect reconciliation and adherence estimates. Reminders work only while the dashboard is open. A clinician must verify discrepancies. Real-world deployment would require an approved sharing service, protected storage, recipient authentication and controls for link expiry and revocation.

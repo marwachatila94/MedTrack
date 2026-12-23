@@ -78,8 +78,8 @@ main,nav {width:min(60rem,92%)}
 progress {accent-color:#2361d4}
 button,.panel .secondary {font-size:.94rem;background:white;color:#194ba3;border-color:#aec8f3}
 button:hover,.panel .secondary:hover {background:#e5efff}
-#add,form button:not([type=button]),#schedule button:last-child {color:white;background:#1757c8;border-color:#1757c8}
-#schedule button:hover,#add:hover {background:#103c95}
+form button:not([type=button]),#schedule button:last-child {color:white;background:#1757c8;border-color:#1757c8}
+#schedule button:hover {background:#103c95}
 .panel input {border-color:#879fc7}
 #editor {background:#e4edff;padding:1rem;border-radius:1rem}
 #reminders {border-left:4px solid #397aee;padding-left:.8rem;margin-top:.75rem}
@@ -238,7 +238,7 @@ select,.comparison input{max-width:100%;min-width:0;width:100%;background:white;
 .comparison label{display:block;font-weight:600;margin:.6rem 0}
 .comparison textarea{min-height:4rem}
 #totals{display:flex;flex-wrap:wrap;gap:.55rem;margin:1rem 0}
-#reportText{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
+
 #record .entry{padding:.85rem 0;border-bottom:1px solid #dae5ef}
 #record .entry p{margin:.2rem 0;white-space:pre-line}
 #record .entry:last-child{border:0}
@@ -260,7 +260,7 @@ select,.comparison input{max-width:100%;min-width:0;width:100%;background:white;
  .dates{grid-template-columns:1fr;gap:0}
 }
 @media(max-width:23rem){[role=tab] svg{display:none}#pageTitle svg{display:none}header nav{flex-wrap:wrap}}
-@media print{body{background:white}body *{visibility:hidden}#report,#report *{visibility:visible}#report{position:absolute;inset:0}#printReview{display:none}}
+
 
 #record .patient .line small{color:#ebf4ff}
 #record .view,#record,.stack{grid-template-columns:minmax(0,1fr)}
@@ -294,6 +294,18 @@ select,.comparison input{max-width:100%;min-width:0;width:100%;background:white;
 #record .line>h2,#record .panel legend{min-width:0;max-width:100%;overflow-wrap:anywhere}
 #record .panel h2+small{display:block;margin-top:.4rem}
 #record #consentBlock strong{font-size:1rem}
+#record .badge.positive{background:#dcfce7;color:#116439}
+#record .badge.negative{background:#ffe4e6;color:#ac1828}
+#record .badge.pending{background:#ffedd5;color:#a34106}
+#record .badge.patientReport{background:#dbeafe;color:#174da2}
+#record .badge.neutral{background:#edf1f6;color:#465369}
+#record #add{display:flex;align-items:center;justify-content:space-between;width:100%;font:inherit;letter-spacing:inherit;text-align:left;color:inherit;padding:.2rem 0;background:transparent;border:0;box-shadow:none;min-height:44px}
+#record #add::after{content:"";width:.45em;height:.45em;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 .5rem .3rem}
+#record #add[aria-expanded=true]::after{transform:rotate(225deg);margin-top:.5rem}
+#record #add:focus-visible{outline:3px solid #1757c8}
+#signed-out .art{align-content:center;gap:1rem;padding:clamp(1.25rem,3vw,2.1rem)}
+#signed-out .art .tagline{color:#f1f8ff;font-size:clamp(1rem,1.6vw,1.15rem);line-height:1.5;max-width:30ch;text-align:center;text-wrap:balance;margin:0}
+@media(min-width:60rem){#signed-out{grid-template-columns:56% 1fr}#signed-out .art{display:flex;align-items:center;justify-content:center;gap:1.2rem}#signed-out .art .tagline{text-align:left;border-left:1px solid #ffffff77;padding-left:1.2rem}#signed-out .loginLogo{font-size:1.65rem}}
 </style>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2048%22%20width%3D%2240%22%20height%3D%2240%22%20aria-hidden%3D%22true%22%3E%3Crect%20width%3D%2248%22%20height%3D%2248%22%20rx%3D%2214%22%20fill%3D%22%23163e99%22%2F%3E%0A%3Cpath%20d%3D%22M10%2033V15a2%202%200%200%201%203.6-1.2L24%2028l10.4-14.2A2%202%200%200%201%2038%2015v18%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%224.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%0A%3Cpath%20d%3D%22M18.5%2031.5%2024%2037%2035%2022%22%20fill%3D%22none%22%20stroke%3D%22%237fdbff%22%20stroke-width%3D%224%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E">
 </head>
@@ -320,9 +332,9 @@ select,.comparison input{max-width:100%;min-width:0;width:100%;background:white;
 <section id="viewer" class="card" hidden><b>SMART Sandbox · Demo Only</b><div class="summary" id="snapshot"></div><p>This is a patient-entered snapshot, not a verified prescription. Times are in the sender’s local time.</p></section>
 <p id="error" role="alert"></p>
 <section class="card" id="signed-out" aria-label="Patient access" hidden>
-<div class="art" aria-hidden="true"><strong class="loginLogo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><rect width="48" height="48" rx="14" fill="#ffffff"/>
+<div class="art"><strong class="loginLogo" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><rect width="48" height="48" rx="14" fill="#ffffff"/>
 <path d="M10 33V15a2 2 0 0 1 3.6-1.2L24 28l10.4-14.2A2 2 0 0 1 38 15v18" fill="none" stroke="#163e99" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M18.5 31.5 24 37 35 22" fill="none" stroke="#1a74df" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg><span>Med<span>Track</span></span></strong></div>
+<path d="M18.5 31.5 24 37 35 22" fill="none" stroke="#1a74df" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg><span>Med<span>Track</span></span></strong><p class="tagline">Your medications at your fingertips — no lists to rewrite, no details to remember.</p></div>
       <div class="welcome">
   <h1>Patient Login</h1>
   <p>Sign in to see your medications, track doses, refills, and other health information.</p>
@@ -364,7 +376,7 @@ select,.comparison input{max-width:100%;min-width:0;width:100%;background:white;
 <small>Retrieved from EHR · Prescriptions and reported statements are shown separately. Only your personal plan creates reminders.</small>
 <div id="rxState" role="status">Loading medications…</div><div id="rxList"></div></section>
 <section class="panel" aria-labelledby="medtitle">
-  <div class="line"><h2 id="medtitle">My Medications</h2><button id="add" type="button" aria-expanded="false" aria-controls="editor">+ Add Medication</button></div>
+  <h2 id="medtitle"><button id="add" type="button" aria-expanded="false" aria-controls="editor">Add Medication</button></h2>
   <small id="notice">Patient-reported · Reminders appear while this dashboard is open. Changes do not update your medical record.</small>
   <form id="editor" hidden>
     <label>Medication Type<select id="kind"><option>Prescription</option><option>Over-the-counter</option><option>Vitamin</option><option>Supplement</option></select></label>
@@ -506,11 +518,11 @@ select,.comparison input{max-width:100%;min-width:0;width:100%;background:white;
   <p role="status" id="shareStatus"></p>
 </section>
 </div>
-<div class="view" role="tabpanel" id="panel2" aria-labelledby="tab2" tabindex="0" hidden><section class="panel"><div class="line"><h2>Medication Reconciliation</h2><button id="reportButton" disabled>Generate Review Summary</button></div>
+<div class="view" role="tabpanel" id="panel2" aria-labelledby="tab2" tabindex="0" hidden><section class="panel"><div class="line"><h2>Medication Reconciliation</h2></div>
 <p>Compare each entry with what you actually take. Your answers are patient-reported and require professional review. They do not change your official prescriptions.</p>
 <p id="reconSource"></p><div id="totals" aria-live="polite"></div>
 <div class="line"><button id="missingDrug">+ I Take a Medication Missing From My Record</button><span id="lastReview"></span></div>
-<div id="report" hidden><h3>Medication Review Summary</h3><pre id="reportText"></pre><button id="printReview">Print or Save as PDF</button></div></section>
+</section>
 
 <div id="comparisons" class="stack" aria-label="Medication comparisons"></div></div>
 <div class="view" role="tabpanel" id="panel3" aria-labelledby="tab3" tabindex="0" hidden><section class="panel"><h2>Supporting Health Records</h2><small>Expand a section to review information alongside your medication plan.</small></section>
@@ -1099,7 +1111,7 @@ function reconciliation(client,list,reviews,persist,renderPlan) {
   }
   const resetShare=setupSharing(currentChoices,client.state.serverUrl);
   const listBox=byId("comparisons");
-  const summary=byId("report");
+
   // Include each medication separately, even when two identifiers overlap.
   const meds=Promise.all(sources.map(async type=>{
     try {
@@ -1121,7 +1133,10 @@ function reconciliation(client,list,reviews,persist,renderPlan) {
     const box=byId("rxList");
     for(const row of rows) {
       const item=textNode("details","","entry");
-      item.append(textNode("summary",row.name+" · "+row.status),textNode("small",row.source+" · EHR-recorded"),textNode("p",facts(row)));
+      const title=textNode("summary",row.name+" ");
+      const tone={active:"positive",stopped:"negative","on-hold":"pending", "on hold":"pending"}[normalized(row.status)] || "neutral";
+      title.append(textNode("span",row.status==="on-hold"?"On hold":row.status,"badge "+tone));
+      item.append(title,textNode("small",row.source+" · EHR-recorded"),textNode("p",facts(row)));
       box.append(item);
     }
     renderReview();
@@ -1198,9 +1213,9 @@ function reconciliation(client,list,reviews,persist,renderPlan) {
   function renderReview() {
     if (!ready) return;
     showActive();
-    summary.hidden=true;
+
     const items=queue();
-    byId("reportButton").disabled=false;
+
     const reviewed=items.filter(i=>i.action);
     const matched=items.filter(i=>i.status==="Matched").length;
     const open=items.filter(i=>!["Matched","Not Yet Reviewed"].includes(i.status)).length;
@@ -1211,17 +1226,16 @@ function reconciliation(client,list,reviews,persist,renderPlan) {
     byId("hint3").textContent=issues.length?"Incomplete EHR access":(items.length-reviewed.length)+" not reviewed";
     byId("reviewInfo").textContent=stamp+" · "+open+" unresolved"+(issues.length?" · Incomplete EHR access":"");
     byId("lastReview").textContent=stamp;
-    byId("totals").replaceChildren(...counts.map(t=>textNode("span",t,"badge")));
+    byId("totals").replaceChildren(...counts.map((t,i)=>textNode("span",t,"badge "+["positive","positive","pending","patientReport"][i])));
     listBox.replaceChildren();
     if (!items.length) listBox.append(textNode("p","No entries to compare. Add your own medications to start a review.","panel"));
-    const report=["MedTrack · Medication Review",byId("name").textContent,stamp,counts.join(" · "),...issues,
-      "For professional review. Patient reports do not change official prescriptions."];
     for (const item of items) {
       const {row,review,local,flags,status,action}=item;
       const draft=drafts.get(row.key);
       const card=textNode("details","","panel comparison");
       const head=textNode("summary",row.name+" ");
-      head.append(textNode("span",status,"badge"+(flags.length || status==="Requires Clinical Review"?" attn":"")));
+      const tone={"Discrepancy Identified":"negative","Not Yet Reviewed":"pending","Requires Clinical Review":"pending","Patient-Reported Only":"patientReport","Matched":"positive"}[status];
+      head.append(textNode("span",status,"badge "+tone));
       card.append(head);
       const ehr=row.local?"No linked EHR entry":row.source+"\n"+facts(row);
       const pair=textNode("div","","pair");
@@ -1279,15 +1293,10 @@ function reconciliation(client,list,reviews,persist,renderPlan) {
       card.dataset.key=row.key;
       card.append(save);
       listBox.append(card);
-      const patientText=local?local.name+"\n"+facts(local):choices[action];
-      report.push("",row.name+" · "+status,"EHR: "+ehr,"Patient: "+patientText,choices[action],flags.join(" · "),review.notes || "");
+
+
     }
-    byId("reportButton").onclick=()=>{
-      byId("reportText").textContent=report.join("\n")+(drafts.size?"\nOnly saved reviews are included.":"");
-      summary.hidden=false;
-      summary.scrollIntoView();
-    };
-    byId("printReview").onclick=()=>window.print();
+
   }
   return {refreshReview:renderReview,resetShare,showActive};
 }
@@ -1559,6 +1568,7 @@ function dashboard(client) {
     byId("times").replaceChildren();
     (med?.times?.length ? med.times : [""]).forEach(addTime);
     byId("warning").textContent = "";
+    byId("add").textContent=med?"Edit Medication":"Add Medication";
     form.hidden = false;
     byId("add").setAttribute("aria-expanded","true");
     byId("drug").focus();
@@ -1568,6 +1578,7 @@ function dashboard(client) {
   function closeForm() {
     form.reset();
     byId("times").replaceChildren();
+    byId("add").textContent="Add Medication";
     form.hidden = true;
     editing = null;
     byId("add").setAttribute("aria-expanded","false");
@@ -1908,7 +1919,7 @@ function dashboard(client) {
   }
   byId("prn").onchange=switchSchedule;
   byId("quickAdd").onclick=byId("missingDrug").onclick=()=>{chooseTab(1);edit(null);};
-  byId("add").onclick = () => edit(null);
+  byId("add").onclick = () => form.hidden ? edit(null) : closeForm();
   byId("cancel").onclick = closeForm;
   byId("another").onclick = () => addTime("");
   form.onsubmit = submit;
