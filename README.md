@@ -221,6 +221,14 @@ At the bottom of **Medications**, open **SMART Health Link & QR Code** and choos
 - **Optional demo QR code.** In the SMART Health IT sandbox, each upload requires explicit confirmation that the data is fictional. The browser builds a FHIR collection Bundle containing a Patient and MedicationStatements, encrypts it with AES-256-GCM and uploads the encrypted snapshot to the public [SMART Health Link demo service](https://api.vaxx.link). The green QR code opens MedTrack's viewer with the SMART Health Link in the URL fragment.
 - **Access and lifetime.** Anyone with the link or QR code can read the snapshot without signing in. There is no configured expiry. Editing the plan, hiding the code or signing out does not update or revoke an existing link.
 
+### Recipient View
+
+1. In **Medications**, select the fictional patient’s current medications and click **Show Medication Summary**. Review the preview, confirm that the data is fictional and select **Create QR Code and SMART Health Link**.
+2. Click **Open Summary** to see the same page a provider opens by scanning the QR code or following the link. The read-only **Medication Summary** opens in a new tab without requiring a MedTrack sign-in.
+3. Check the patient’s name, the date and time the snapshot was created, and the selected medications. Each entry shows the available strength, dose, route, frequency and administration instructions. Scheduled times use the sender’s local time.
+
+The viewer identifies the list as patient-reported and explains that it is not a verified prescription. The link gives the recipient access only to this snapshot. It does not open the patient’s dashboard or full EHR. The provider can use the list to discuss changes without asking the patient to fill out another medication history form.
+
 ## Files
 
 | File | Purpose |
