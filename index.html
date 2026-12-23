@@ -146,7 +146,7 @@ details label {display:block;margin-top:1rem}
 #sharePanel fieldset {min-width:0;margin:1rem 0}
 #sharePanel .line {margin:.8rem 0}
 #sharePanel #consent {width:1.25rem;min-height:1.25rem;vertical-align:middle;accent-color:#1757c8}
-#sharePanel #publish {background:#1757c8;color:white;margin-top:1rem}
+#sharePanel #publish {background:#086747;color:white;margin-top:1rem}
 #sharePanel #publish:disabled {background:#536b75;cursor:not-allowed}
 #shareUrl {display:block;width:100%;margin:.4rem 0}
 .summary {background:#eff5ff;padding:1rem;border-radius:.8rem;margin:1rem 0;overflow-wrap:anywhere}
@@ -273,6 +273,13 @@ select,.comparison input{max-width:100%;min-width:0;width:100%;background:white;
 #record .view select{min-width:0}
 #record summary{overflow-wrap:anywhere}
 @media(max-width:30rem){.stat{overflow-wrap:anywhere}#record #identity{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#record #sharePanel{background:#effcf5;border:1px solid #80cba5;border-left:5px solid #08734d;color:#104835}
+#sharePanel :is(h2,h3,legend,small,label,a){color:#075a3c}
+#sharePanel button:not(:disabled){background:#086747;color:white;border:1px solid #086747}
+#sharePanel button:not(:disabled):hover{background:#064831}
+#sharePanel :is(.summary,#shared){background:white;padding:1rem;border-radius:1rem;overflow-wrap:anywhere}
+#sharePanel input[type=checkbox],#sharePanel #consent{accent-color:#086747}
+#sharePanel #qr{background:white}
 </style>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2048%22%20width%3D%2240%22%20height%3D%2240%22%20aria-hidden%3D%22true%22%3E%3Crect%20width%3D%2248%22%20height%3D%2248%22%20rx%3D%2214%22%20fill%3D%22%23163e99%22%2F%3E%0A%3Cpath%20d%3D%22M10%2033V15a2%202%200%200%201%203.6-1.2L24%2028l10.4-14.2A2%202%200%200%201%2038%2015v18%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%224.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%0A%3Cpath%20d%3D%22M18.5%2031.5%2024%2037%2035%2022%22%20fill%3D%22none%22%20stroke%3D%22%237fdbff%22%20stroke-width%3D%224%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E">
 </head>
@@ -322,7 +329,7 @@ select,.comparison input{max-width:100%;min-width:0;width:100%;background:white;
 <button role="tab" id="tab2" aria-selected="false" aria-controls="panel2" tabindex="-1"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M2 5l1 1 2-3M2 12l1 1 2-3M2 19l1 1 2-3"/></svg>Reconciliation</button>
 <button role="tab" id="tab3" aria-selected="false" aria-controls="panel3" tabindex="-1"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 5h7l2 3h9v12H3zM12 11v6M9 14h6"/></svg>Health Records</button></div>
 <div class="view" role="tabpanel" id="panel0" aria-labelledby="tab0" tabindex="0" ><div class="stats">
-<button data-page="1" class="stat"><span>Active Medications</span><b id="stat0">—</b><small id="hint0">Patient-reported plan</small></button><button data-page="0" class="stat"><span>Today’s Doses</span><b id="stat1">—</b><small id="hint1">Scheduled today</small></button><button data-page="1" class="stat"><span>Refills Due</span><b id="stat2">—</b><small id="hint2">Reminders & low supply</small></button><button data-page="2" class="stat"><span>Unresolved Medication Discrepancies</span><b id="stat3">—</b><small id="hint3">Review differences</small></button>
+<button data-page="1" class="stat"><span>Active Medications</span><b id="stat0">—</b><small id="hint0">EHR and personal plan</small></button><button data-page="0" class="stat"><span>Today’s Doses</span><b id="stat1">—</b><small id="hint1">Scheduled today</small></button><button data-page="1" class="stat"><span>Refills Due</span><b id="stat2">—</b><small id="hint2">Reminders & low supply</small></button><button data-page="2" class="stat"><span>Unresolved Medication Discrepancies</span><b id="stat3">—</b><small id="hint3">Review differences</small></button>
 </div>
 <section class="panel line reviewCall"><div><h2>Medication Reconciliation</h2><p id="reviewInfo">Checking your records…</p></div><button class="primary" data-page="2">Review Medications →</button></section>
 <div class="layout"><div class="stack">
@@ -335,7 +342,39 @@ select,.comparison input{max-width:100%;min-width:0;width:100%;background:white;
 <section class="panel"><h2>Upcoming Refills</h2><ul id="upcoming"></ul></section>
 </div></div><section class="panel"><h2>Last 7 Days</h2><small>Taken / scheduled · Days without a recorded plan show no data.</small><div id="week"></div></section>
 <small>Calculated by MedTrack from your reported plan. As-needed doses are excluded from scheduled adherence.</small></div>
-<div class="view" role="tabpanel" id="panel1" aria-labelledby="tab1" tabindex="0" hidden><section class="panel"><div class="line"><h2>Medications in My Record</h2><button data-page="2">Compare Lists</button></div>
+<div class="view" role="tabpanel" id="panel1" aria-labelledby="tab1" tabindex="0" hidden><section class="panel" id="sharePanel" aria-labelledby="shareTitle">
+  <div class="line"><h2 id="shareTitle">SMART Health Link &amp; QR Code</h2><button id="reviewButton">Review Current Medications</button></div>
+  <small>Show your current medications on this phone for reconciliation. Your active plan and confirmed prescriptions are selected. Check any additional EHR medicines you take. If you take a different dose or schedule, enter it in your plan first. Only the optional demo QR code requires an upload.</small>
+  <div id="picker" hidden>
+    <fieldset><legend>Review All Medications You Currently Take</legend>
+    <p>Include as-needed medicines, supplements and over-the-counter products. Check for duplicates. Add anything missing to your plan before continuing.</p>
+    <div id="pickMeds"></div></fieldset>
+    <button id="buildSummary" class="primary">Show Medication Summary</button>
+  </div>
+  <div id="review" hidden>
+    <h3>Current Medications for Reconciliation</h3>
+    <div class="summary" id="preview"></div>
+    <button id="changeSelection">Edit Selection</button>
+    <div id="consentBlock"><h3>Optional SMART Health Link QR Code</h3><strong>Fictional sandbox data only</strong>
+      <p>Only the snapshot above will be encrypted in your browser and uploaded to the public demo service at api.vaxx.link. Check any free-text instructions for private details.</p>
+      <p><b>Anyone with the QR code or link can read this snapshot without signing in.</b> The link has no set expiry. Hiding it or signing out does not revoke it.</p>
+      <p><label><input id="consent" type="checkbox" autocomplete="off"> I confirm this is fictional data only and agree to upload this encrypted snapshot.</label></p>
+      <button id="publish" disabled>Create QR Code and SMART Health Link</button>
+    </div>
+    <div id="shared" hidden>
+      <h3>Scan to Review Current Medications</h3><p>Show this code to your provider. They can use their phone camera to open the summary.</p>
+      <img id="qr" alt="Scan to open the shared medication summary">
+      <label>SMART Health Link<input readonly id="shareUrl" autocomplete="off"></label>
+      <div class="line"><button id="copySummary">Copy Link</button><a id="openSummary" target="_blank" rel="noopener noreferrer">Open Summary</a></div>
+    </div>
+    <button id="hideSummary">Hide Summary</button>
+  </div>
+  <p role="status" id="shareStatus"></p>
+</section>
+<section class="panel"><div class="line"><h2>Active Medications</h2><button data-page="2">Review Medications</button></div>
+<small>Includes active EHR records and your personal plan. In Reconciliation, save “I no longer take this medication” to remove a medicine here. Your original EHR stays unchanged.</small>
+<div id="activeList" aria-live="polite">Loading medications…</div></section>
+<section class="panel"><div class="line"><h2>Medications in My Record</h2><button data-page="2">Compare Lists</button></div>
 <small>Retrieved from EHR · Prescriptions and reported statements are shown separately. Only your personal plan creates reminders.</small>
 <div id="rxState" role="status">Loading medications…</div><div id="rxList"></div></section>
 <section class="panel" aria-labelledby="medtitle">
@@ -457,35 +496,7 @@ select,.comparison input{max-width:100%;min-width:0;width:100%;background:white;
 <p id="reconSource"></p><div id="totals" aria-live="polite"></div>
 <div class="line"><button id="missingDrug">+ I Take a Medication Missing From My Record</button><span id="lastReview"></span></div>
 <div id="report" hidden><h3>Medication Review Summary</h3><pre id="reportText"></pre><button id="printReview">Print or Save as PDF</button></div></section>
-<section class="panel" id="sharePanel" aria-labelledby="shareTitle">
-  <div class="line"><h2 id="shareTitle">Show My Provider</h2><button id="reviewButton">Review Current Medications</button></div>
-  <small>Show your current medications on this phone for reconciliation. Choose from your active plan and active prescriptions you confirmed you take as prescribed. If you take a different dose or schedule, enter it in your plan first. Only the optional demo QR code requires an upload.</small>
-  <div id="picker" hidden>
-    <fieldset><legend>Select Every Medication You Currently Take</legend>
-    <p>Include as-needed medicines, supplements and over-the-counter products. Check for duplicates. Add anything missing to your plan before continuing.</p>
-    <div id="pickMeds"></div></fieldset>
-    <button id="buildSummary" class="primary">Show Medication Summary</button>
-  </div>
-  <div id="review" hidden>
-    <h3>Current Medications for Reconciliation</h3>
-    <div class="summary" id="preview"></div>
-    <button id="changeSelection">Edit Selection</button>
-    <div id="consentBlock"><h3>Optional SMART Health Link QR Code</h3><strong>Fictional sandbox data only</strong>
-      <p>Only the snapshot above will be encrypted in your browser and uploaded to the public demo service at api.vaxx.link. Check any free-text instructions for private details.</p>
-      <p><b>Anyone with the QR code or link can read this snapshot without signing in.</b> The link has no set expiry. Hiding it or signing out does not revoke it.</p>
-      <p><label><input id="consent" type="checkbox" autocomplete="off"> I confirm this is fictional data only and agree to upload this encrypted snapshot.</label></p>
-      <button id="publish" disabled>Create QR Code and SMART Health Link</button>
-    </div>
-    <div id="shared" hidden>
-      <h3>Scan to Review Current Medications</h3><p>Show this code to your provider. They can use their phone camera to open the summary.</p>
-      <img id="qr" alt="Scan to open the shared medication summary">
-      <label>SMART Health Link<input readonly id="shareUrl" autocomplete="off"></label>
-      <div class="line"><button id="copySummary">Copy Link</button><a id="openSummary" target="_blank" rel="noopener noreferrer">Open Summary</a></div>
-    </div>
-    <button id="hideSummary">Hide Summary</button>
-  </div>
-  <p role="status" id="shareStatus"></p>
-</section>
+
 <div id="comparisons" class="stack" aria-label="Medication comparisons"></div></div>
 <div class="view" role="tabpanel" id="panel3" aria-labelledby="tab3" tabindex="0" hidden><section class="panel"><h2>Supporting Health Records</h2><small>Expand a section to review information alongside your medication plan.</small></section>
 <details class="panel">
@@ -747,7 +758,7 @@ function setupSharing(getChoices,server) {
     const options=getChoices();
     if(typeof options==="string"){status.textContent=options;return;}
     if(!options.length){
-      status.textContent="Add a current medication or save a review confirming what you take as prescribed.";
+      status.textContent="Add a current medication or review your medication statuses in Reconciliation.";
       return;
     }
     const selected=[];
@@ -755,9 +766,10 @@ function setupSharing(getChoices,server) {
       const box=document.createElement("input");
       box.type="checkbox";
       box.autocomplete="off";
+      box.checked=!med.needsConfirmation;
       const label=document.createElement("label");
       const item=summaryBundle("",[med]).entry[1].resource;
-      label.append(box,textNode("span",item.medicationCodeableConcept.text+"\n"+item.dosage[0].text));
+      label.append(box,textNode("span",item.medicationCodeableConcept.text+" · "+med.origin+"\n"+item.dosage[0].text));
       byId("pickMeds").append(label);
       selected.push({box,med});
     }
@@ -805,7 +817,7 @@ function setupSharing(getChoices,server) {
         const code = qrcode(0,"M");
         code.addData(link.value);
         code.make();
-        byId("qr").src = code.createDataURL(6,24);
+        byId("qr").src = "data:image/svg+xml;charset=utf-8,"+encodeURIComponent(code.createSvgTag(6,24).replace('fill="black"','fill="#064831"'));
         byId("qr").hidden = false;
       } catch {
         byId("qr").hidden = true;
@@ -929,7 +941,7 @@ async function drugRecord(client,r) {
   const period=r.effectivePeriod || doses[0]?.timing?.repeat?.boundsPeriod || {};
   const reasons=(r.reasonReference || []).map(x=>x.reference).filter(Boolean);
   const key=r.resourceType+"/"+r.id;
-  return {key,version:r.meta?.versionId || r.meta?.lastUpdated || "",name:name || "Medication name unavailable",norm:normalized(name),
+  return {key,excluded:r.doNotPerform===true || ["proposal","plan","option"].includes(r.intent),version:r.meta?.versionId || r.meta?.lastUpdated || "",name:name || "Medication name unavailable",norm:normalized(name),
     identifiers,strength,dose,frequency,route,directions,status:r.status || missing,source:r.resourceType==="MedicationRequest"?"Prescription":"Medication statement",
     start:period.start || r.effectiveDateTime,end:period.end,authored:r.authoredOn || r.dateAsserted,reasons,diagnosis:join((r.reasonCode || []).map(concept))};
 }
@@ -1027,27 +1039,48 @@ function setupNavigation() {
 // Compare patient reports with read-only EHR lines. Only an explicit review can
 // create a match. Different units or incomplete records need human review.
 const linkedNames=new Map();
-function reconciliation(client,list,reviews,persist) {
+function reconciliation(client,list,reviews,persist,renderPlan) {
   const choices=["Not Yet Reviewed","I take this medication as prescribed","I take a different dose","I take it at a different frequency","I no longer take this medication","I do not recognize this medication","I take a medication that is missing from my record","I am unsure","I take a different strength"];
   const sources=["MedicationRequest","MedicationStatement"];
   const issues=[];
   let rows=[],ready=false;
   const drafts=new Map();
-  // Use each active plan entry once, plus saved as-prescribed reviews without a plan link.
-  // Never substitute an EHR dosage for a patient-reported difference.
-  function currentChoices(){
-    if(!ready)return "Please wait for the medication review to load.";
-    if(drafts.size)return "Save your pending reviews before selecting medications.";
-    const items=queue(), choices=new Map();
-    for(const {local,row,action} of items){
-      if(local && planStatus(local.local)==="Active") choices.set(local.key,local.local);
-      if(!local && !row.local && action===1 && row.status==="active"){
-        const confirmedDirections=["Confirmed as prescribed",row.strength && "Strength: "+row.strength,row.dose && "Dose: "+row.dose,row.frequency,row.route,row.directions].filter(Boolean).join(" · ");
-        choices.set(row.key,{drug:row.name,confirmedDirections,route:row.route || "Not recorded"});
+  // Read saved answers and current statuses, keeping prior orders available only in the EHR history.
+  function activeEntries(){
+    const entries=new Map();
+    for(const {local,row,action} of queue()){
+      if([4,5].includes(action) && !local) continue;
+      const personal=local && planStatus(local.local)==="Active";
+      const prescribed=![4,5].includes(action) && !row.local && row.status==="active" && !row.excluded;
+      if(personal){
+        entries.set(local.key,{...local.local,origin:prescribed?"EHR and personal plan":"Personal plan",needsConfirmation:[4,5,7].includes(action)});
+      } else if(prescribed && !(local && local.status==="Stopped" && ![1,2,3,8].includes(action))){
+        const changed=[2,3,8].includes(action);
+        const confirmedDirections=changed?choices[action]+" · Actual instructions not entered": [
+          action===1?"Confirmed as prescribed":"EHR instructions",row.strength && "Strength: "+row.strength,
+          row.dose && "Dose: "+row.dose,row.frequency,row.route,row.directions].filter(Boolean).join(" · ");
+        entries.set(row.key,{drug:row.name,origin:action===1?"EHR · Confirmed":action===7?"EHR · Unsure":changed?"EHR · Different instructions":"EHR · Unconfirmed",
+          needsConfirmation:action!==1,confirmedDirections,route:changed?"Not confirmed":row.route || "Not recorded"});
       }
     }
-    for(const {local,action} of items) if(local && [4,5,7].includes(action)) choices.delete(local.key);
-    return [...choices.values()];
+    return [...entries.values()];
+  }
+  // Keep the overview count and the medication list in sync with the same review data.
+  function showActive(){
+    if(!ready)return;
+    const entries=activeEntries(),box=byId("activeList");
+    byId("stat0").textContent=String(entries.length);
+    byId("hint0").textContent=issues.length?"Partial EHR access · Personal plan":"EHR and personal plan";
+    box.replaceChildren();
+    if(issues.length)box.append(textNode("small","Some EHR medications could not be retrieved. Check your list before sharing."));
+    if(!entries.length)box.append(textNode("p","No active medications recorded."));
+    for(const m of entries)box.append(clinicalEntry(m.drug,[m.origin,m.confirmedDirections || [m.strength,m.dose,m.route,planFrequency(m)].filter(Boolean).join(" · ")]));
+  }
+  // Require patient confirmation before including unreviewed EHR prescriptions in the QR snapshot.
+  function currentChoices(){
+    if(!ready)return "Please wait for the medication review to load.";
+    if(drafts.size)return "Save your pending reviews in Reconciliation before selecting medications.";
+    return activeEntries();
   }
   const resetShare=setupSharing(currentChoices,client.state.serverUrl);
   const listBox=byId("comparisons");
@@ -1122,7 +1155,10 @@ function reconciliation(client,list,reviews,persist) {
     const linked=new Set();
     const all=rows.map(row=>{
       const review=savedReview(row);
-      const local=locals.find(x=>x.key===review.link);
+      // Retain existing patient links. Pair only unique exact names with compatible strengths and routes.
+      const matches=locals.filter(x=>row.norm && row.norm===x.norm && ["strength","route"].every(k=>!row[k] || !x[k] || normalized(row[k])===normalized(x[k])));
+      const unique=matches.length===1 && rows.filter(r=>r.status==="active" && r.norm===row.norm).length===1;
+      const local=locals.find(x=>x.key===review.link) || (unique && row.status==="active" && !row.excluded && ![4,5].includes(review.action) && ["Active","Stopped"].includes(matches[0].status) ? matches[0] : null);
       if (local) linked.add(local.key);
       return {row,review,local};
     });
@@ -1146,6 +1182,7 @@ function reconciliation(client,list,reviews,persist) {
   // Summarize reviewed lines and open differences without treating unread records as matches.
   function renderReview() {
     if (!ready) return;
+    showActive();
     summary.hidden=true;
     const items=queue();
     byId("reportButton").disabled=false;
@@ -1179,16 +1216,9 @@ function reconciliation(client,list,reviews,persist) {
       left.append(textNode("b","EHR-Recorded"),textNode("p",ehr));
       right.append(textNode("b","Patient-Reported"),body);
       pair.append(left,right);
-      const link=document.createElement("select");
-      link.add(new Option("No linked patient entry",""));
-      for (const m of list) {
-        const suggested=related(row,localRow(m));
-        link.add(new Option((suggested?"Possible match · ":"")+m.drug+" · "+m.strength+" · "+m.dose+" · "+planFrequency(m),"local/"+m.uid));
-      }
-      link.value=draft?.link ?? local?.key ?? "";
       const choose=document.createElement("select");
       for(const [i,label] of choices.entries()) {
-        if (row.local && ![0,6,7].includes(i)) continue;
+        if (row.local && ![0,4,6,7].includes(i)) continue;
         if (!row.local && i===6) continue;
         choose.add(new Option(label,String(i)));
       }
@@ -1199,7 +1229,7 @@ function reconciliation(client,list,reviews,persist) {
       const warning=textNode("p","");
       // Preview the selected report and flag differences before the patient saves.
       function preview() {
-        const selected=list.find(x=>"local/"+x.uid===link.value);
+        const selected=local?.local;
         const value=selected?reported(selected):null;
         body.textContent=value?value.name+"\n"+facts(value):choose.value==="1"?"Patient confirms the recorded instructions.":choose.value!=="0"?choices[choose.value]:"No report selected";
         const reasons=row.local?[]:differences(row,value);
@@ -1207,15 +1237,10 @@ function reconciliation(client,list,reviews,persist) {
         warning.textContent=reasons.length?"Check: "+reasons.join(" · "):"";
       }
       // Keep unfinished reviews when the patient saves a different comparison.
-      function draftChange(){ resetShare(); drafts.set(row.key,{link:link.value,action:choose.value,notes:notes.value});preview(); }
-      link.onchange=choose.onchange=notes.oninput=draftChange;
+      function draftChange(){ resetShare(); drafts.set(row.key,{action:choose.value,notes:notes.value});preview(); }
+      choose.onchange=notes.oninput=draftChange;
       preview();
       card.append(pair,warning);
-      if(!row.local) {
-        const label=textNode("label","Compare With My Medications");
-        label.append(link);
-        card.append(label);
-      }
       for (const [title,input] of [["What I Take",choose],["Review Notes",notes]]) {
         const label=textNode("label",title);
         label.append(input);
@@ -1223,9 +1248,14 @@ function reconciliation(client,list,reviews,persist) {
       }
       const save=textNode("button","Save Review","primary");
       save.onclick=()=>{
+        if(choose.value==="4" && local && planStatus(local.local)==="Active"){
+          if(!confirm("Stop "+local.name+" in your personal plan too? This removes it from Active Medications and stops its reminders. Your EHR will not change."))return;
+          local.local.localStatus="Stopped";
+          renderPlan();
+        }
         resetShare();
         drafts.delete(row.key);
-        reviews[row.key]={version:row.version,action:Number(choose.value),link:row.local?"":link.value,notes:notes.value.trim(),date:Date.now()};
+        reviews[row.key]={version:row.version,action:Number(choose.value),link:row.local?"":local?.key || "",notes:notes.value.trim(),date:Date.now()};
         persist();
         renderReview();
         const replacement=[...listBox.children].find(c=>c.dataset.key===row.key);
@@ -1244,7 +1274,7 @@ function reconciliation(client,list,reviews,persist) {
     };
     byId("printReview").onclick=()=>window.print();
   }
-  return {refreshReview:renderReview,resetShare};
+  return {refreshReview:renderReview,resetShare,showActive};
 }
 
 // Derive local plan state from entered dates rather than assuming a prescription is active.
@@ -1281,7 +1311,7 @@ function dashboard(client) {
   const asNeededLog=saved.asNeededLog || [];
   for(const med of list) med.uid ||= crypto.randomUUID();
   const chooseTab=setupNavigation();
-  const {refreshReview,resetShare}=reconciliation(client,list,reviews,persist);
+  const {refreshReview,resetShare,showActive}=reconciliation(client,list,reviews,persist,render);
 
   const history = saved.history || {};
   const form = byId("editor");
@@ -1592,7 +1622,10 @@ function dashboard(client) {
     for (const t of times) if ((taken[t] || missed[t]) && editing?.logged?.[t]) entry.logged[t] = editing.logged[t];
     for (const field of Object.keys(labels)) entry[field] = (byId(field).value || "").trim();
     if (editing) {
-      for(const key of Object.keys(reviews)) if(reviews[key].link==="local/"+editing.uid) delete reviews[key];
+      for(const key of Object.keys(reviews)) if(reviews[key].link==="local/"+editing.uid && normalized(editing.drug)!==normalized(entry.drug)) reviews[key].link="";
+      if(entry.localStatus==="Stopped" && editing.localStatus!=="Stopped"){
+        for(const review of Object.values(reviews)) if(review.link==="local/"+editing.uid) review.action=4;
+      }
       list[list.indexOf(editing)] = entry;
     }
     else list.push(entry);
@@ -1745,7 +1778,7 @@ function dashboard(client) {
     schedule.replaceChildren();
     const plan=byId("planTimes");
     plan.replaceChildren();
-    byId("stat0").textContent=list.filter(m=>planStatus(m)==="Active").length;
+    showActive();
     const doses = [];
     for (const med of list) {
       const li = element("li","");
@@ -1768,7 +1801,7 @@ function dashboard(client) {
       li.append(info,element("button","Edit",() => edit(med)),element("button","Remove",() => {
         if (!confirm("Remove "+med.drug+" and its check marks for today?")) return;
         list.splice(list.indexOf(med),1);
-        for(const key of Object.keys(reviews)) if(key==="local/"+med.uid || reviews[key].link==="local/"+med.uid) delete reviews[key];
+        for(const key of Object.keys(reviews)) if(key==="local/"+med.uid) delete reviews[key]; else if(reviews[key].link==="local/"+med.uid) reviews[key].link="";
         refreshReview();
         if (editing === med) closeForm();
         save();
@@ -1889,7 +1922,7 @@ function dashboard(client) {
     if (changed || minute !== current) {
       minute = current;
       render();
-      if (changed) {resetShare();persist();}
+      if (changed) {resetShare();persist();refreshReview();}
     } else remind();
   }
   setInterval(tick,15000);
