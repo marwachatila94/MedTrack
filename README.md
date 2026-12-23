@@ -148,15 +148,12 @@ The seven-day adherence calculation above reports the number of days with eligib
 
 ## Requirement 5 — Responsible development
 
-Use synthetic records and fictional manual entries only. The static site contains a public client ID and no client secret. The SDK manages authorization credentials. MedTrack builds its printable review and shared medication snapshot from selected clinical fields and patient entries. Neither export includes the SMART access token. Keep callback URLs, authorization codes, tokens, passwords, browser storage and network request headers out of screenshots, recordings and commits. Demonstrate the workflow using the linked source code.
-
-This academic prototype has no background reminders, EHR write-back, provider messaging or clinical decision support. Data availability depends on sandbox uptime, granted scopes and record completeness. Browser storage and public demo sharing limit the application to educational use.
-
-### Browser storage
-
-Session storage is the default. **Sign Out** clears session data. **Settings → Remember on This Device** optionally retains the personal plan, reviews, diagnoses, notes and dose history in unencrypted browser storage after sign-out. Entries are keyed by FHIR server and patient ID. They do not sync across devices.
-
-Use persistence only on a private device. Turn it off and confirm removal to delete the saved copy while keeping the current session. The application-managed persistent plan does not include SMART authentication tokens.
+- **Synthetic data.** MedTrack uses fictional patients from the SMART Health IT R4 sandbox. All manually entered medications, diagnoses, notes and demonstration examples must also be fictional. Free-text fields can contain sensitive details, so review them before sharing or recording.
+- **Read-only access.** MedTrack requests records for the patient selected during SMART authorization. Saving a review, marking a dose as taken or reporting a discontinued medication changes the patient's local plan or history. None of these actions creates, updates or deletes a FHIR resource on the source server.
+- **Secret protection.** MedTrack uses a public client ID and requires no client secret. The SMART JavaScript library manages the access token in the browser tab’s `sessionStorage`. **Sign Out** clears that storage. The app excludes the token from the saved plan, printable review and shared medication list. Keep passwords, authorization codes, tokens and callback URLs out of GitHub and screen recordings.
+- **Browser storage.** By default, signing out clears patient-entered data. With **Settings → Remember on This Device** enabled, the plan, reviews, notes and dose history remain in unencrypted `localStorage` after sign-out. MedTrack separates entries by FHIR server and patient ID, but anyone with browser access may be able to read them. Use this option only on a private device. Turning it off and confirming removal deletes the persistent copy.
+- **Sharing safeguards.** Previewing the medication list requires no upload. After the patient confirms the data is fictional, the browser encrypts the snapshot and uploads it to the public demo service `api.vaxx.link`. The decryption key travels in the URL fragment after `#`, which the browser omits from the page request. Anyone with the complete link or QR code can read the snapshot. The link has no configured expiry, and signing out does not revoke it.
+- **Implementation limits.** Missing EHR records, incomplete check-ins and differences in medication names can affect reconciliation and adherence estimates. Reminders work only while the dashboard is open. A clinician must verify discrepancies. Real-world deployment would require an approved sharing service, protected storage, recipient authentication and controls for link expiry and revocation.
 
 ## Requirement 6 — “Kill the Clipboard” medication sharing
 
