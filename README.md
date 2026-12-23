@@ -1,27 +1,28 @@
 # MedTrack
 
-**A patient-facing SMART on FHIR application for medication reconciliation and self-management.**
+MedTrack helps patients compare prescriptions with what they take at home, track doses and refills, and prepare a medication list for a clinical visit. This patient-facing SMART on FHIR prototype uses **synthetic data only**.
 
-[Open the live demo](https://marwachatila94.github.io/MedTrack/) · [Start sandbox sign-in](https://marwachatila94.github.io/MedTrack/launch.html)
+- **App** · [Launch MedTrack](https://marwachatila94.github.io/MedTrack/launch.html)
+- **Repository** · [marwachatila94/MedTrack](https://github.com/marwachatila94/MedTrack)
 
-> **Academic prototype.** Use fictional sandbox data only, including in free-text fields. MedTrack supports conversations with a healthcare professional. It does not recommend treatment or change prescriptions.
+## Launch instructions
 
-## Reviewer launch instructions
+| Item | Reviewer instructions |
+| --- | --- |
+| First URL to open | [https://marwachatila94.github.io/MedTrack/launch.html](https://marwachatila94.github.io/MedTrack/launch.html) |
+| Sandbox | SMART Health IT R4 at `launch.smarthealthit.org` |
+| Launch mode | Patient standalone (simulator launch type `3`) |
+| Settings to enter | None. The app supplies the settings in Requirement 3. Use a browser with JavaScript and session storage enabled. |
+| Test account | Keep the preselected fictional patient and demo password. No personal account or real password is needed. |
 
-**Start here — [Open MedTrack](https://marwachatila94.github.io/MedTrack/)** · [Public source repository](https://github.com/marwachatila94/MedTrack)
+1. Open the launch URL above. **Starting Patient Sign-In** briefly appears before the simulator opens.
+2. On **Patient Login**, keep the demo patient selected and click **Login**.
+3. On **Authorize App Launch**, review the read permissions and click **Approve**.
+4. **Check for success.** The browser returns to `index.html`. Look for **My Health Dashboard**, **Patient Information**, the selected **Overview** tab and **Sign Out**.
+5. **Try one action.** Click **Active Medications** on Overview. The **Medications** tab opens with the active list first. Check the source labels under each medicine. If the list is empty, look for **No active medications recorded.** A separate warning indicates incomplete EHR access.
+6. Select **Sign Out** to return to MedTrack’s login page.
 
-Use the **SMART Health IT R4 sandbox** in **Patient Standalone** mode. MedTrack opens the simulator automatically. No separate launcher setup, EHR session, account, app registration or configuration entry is required. Use a current browser with JavaScript and session storage enabled.
-
-1. Open the MedTrack link above in a new tab. On **Patient Login**, select **Sign In**.
-2. On the SMART simulator's **Patient Login** screen, leave the preselected synthetic patient and demo password unchanged. Select **Login**. Do not enter a real password.
-3. On **Authorize App Launch**, review the requested read access and select **Approve**.
-4. Wait for the automatic return to MedTrack. A successful launch shows **My Health Dashboard**, **Patient Information** and **Overview** selected. **Medications**, **Reconciliation** and **Health Records** should also be available.
-5. Open **Medications** to inspect EHR entries and **Reconciliation** to see review options. Under **Health Records**, expand **Laboratory Results** to request the patient's history. The available records vary by patient.
-6. Choose **Sign Out** to return to **Patient Login**.
-
-**Launch verification.** Tested from the public start page in a fresh Chrome tab with the default synthetic patient. The simulator returned to the dashboard, patient information and a medication count loaded, and sign-out returned to the login screen. No QR upload is needed for this test.
-
-If a previous session opens the dashboard directly, sign out first. If authorization is denied, restart from the public start page and approve the sandbox request. Avoid opening a saved OAuth callback URL. The public configuration is listed under Requirement 3.
+The [home page](https://marwachatila94.github.io/MedTrack/) also works. Select **Sign In** to reach the same launch URL. If you deny access, restart from the launch URL rather than reopening the callback.
 
 ## Requirement 1 — Working app and clear purpose
 
@@ -75,11 +76,14 @@ The authenticated client supplies the patient identifier through `client.patient
 | Read request | How MedTrack uses the response |
 | --- | --- |
 | `GET Patient/{id}` | Reads demographics and the birth date used to calculate age. |
-| `GET MedicationRequest?patient={id}` and `GET MedicationStatement?patient={id}` | Loads prescriptions and recorded statements for reconciliation. These searches include historical entries. |
-| `GET Condition?patient={id}` | Loads diagnoses. Explicit medication `reasonReference` links associate conditions with medication records. |
-| `GET Immunization?patient={id}` and `GET AllergyIntolerance?patient={id}` | Loads vaccination and allergy history when the corresponding sections open. |
+| `GET MedicationRequest?patient={id}` | Shows current and historical prescriptions and dosage instructions in Medications and Reconciliation. |
+| `GET MedicationStatement?patient={id}` | Adds recorded statements about medication use to the same review. |
+| `GET Medication/{medicationId}` (conditional) | Resolves an authorized same-server reference for a medication name or strength when available. |
+| `GET Condition?patient={id}` | Shows diagnoses in Health Records → My Diagnoses. Explicit medication `reasonReference` links associate conditions with medication records. |
+| `GET Immunization?patient={id}` | Shows vaccine names and available dates in Health Records → Vaccination History. |
+| `GET AllergyIntolerance?patient={id}` | Shows substances and reported reactions in Health Records → Allergies and Intolerances. |
 | `GET Observation?patient={id}&code={LOINC-tokens}` | Requests weight (29463-7) and height (8302-2) for the patient panel. Vital Signs uses a broader set of LOINC codes. |
-| `GET Observation?patient={id}&category=laboratory` | Requests laboratory history across all test types. |
+| `GET Observation?patient={id}&category=laboratory` | Populates Health Records → Laboratory Results across all test types. |
 
 MedTrack checks returned patient references against the selected patient. Medication requests, statements, conditions and observations use `subject`. Immunizations and allergies use `patient`. Medication details can come from `medicationCodeableConcept`, a contained medication or a reference display. A separate same-server Medication read requires authorization. MedTrack does not request a dedicated Medication scope.
 
@@ -97,15 +101,15 @@ MedTrack runs as static HTML, CSS and JavaScript. It uses the [SMART Health IT R
 | Client type and ID | Public browser client, `my_web_app` |
 | Launch URL | [https://marwachatila94.github.io/MedTrack/launch.html](https://marwachatila94.github.io/MedTrack/launch.html) |
 | Redirect URI | `https://marwachatila94.github.io/MedTrack/index.html` |
-| Default FHIR issuer | `https://launch.smarthealthit.org/v/r4/sim/WzMsIiIsIiIsIkFVVE8iLDAsMCwwLCIiLCIiLCIiLCIiLCIiLCIiLCIiLDAsMSwiIl0/fhir` |
+| Default FHIR issuer (`iss`) | `https://launch.smarthealthit.org/v/r4/sim/WzMsIiIsIiIsIkFVVE8iLDAsMCwwLCIiLCIiLCIiLCIiLCIiLCIiLCIiLDAsMSwiIl0/fhir` |
 | Authorization flow | OAuth 2.0 authorization code through SMART App Launch |
 
 These values are supplied by the application. Reviewers can leave all simulator defaults unchanged.
 
 ### Authentication and data access
 
-1. `launch.html` calls `FHIR.oauth2.authorize()` for a standalone patient launch. The SDK discovers the authorization and token endpoints from the issuer and requests an authorization code.
-2. The client resolves the relative redirect URI `index.html` against the deployed site. After approval, the sandbox redirects to that URI with a short-lived authorization code and state. During `FHIR.oauth2.ready()`, the SDK exchanges the code at the token endpoint using `grant_type=authorization_code`. The SDK uses the resulting access token for authorized FHIR requests, beginning with `client.patient.read()`.
+1. `launch.html` calls `FHIR.oauth2.authorize()` for a standalone patient launch. The SDK discovers the authorization and token endpoints from the issuer and requests an authorization code. The sandbox advertises S256 support, so the SDK uses Proof Key for Code Exchange (PKCE). It generates a random verifier and sends its S256 challenge with the authorization request.
+2. The client resolves the relative redirect URI `index.html` against the deployed site. After approval, the sandbox redirects to that URI with a short-lived authorization code and state. During `FHIR.oauth2.ready()`, the SDK exchanges the code at the token endpoint with the original PKCE verifier and `grant_type=authorization_code`. The SDK uses the resulting access token for authorized FHIR requests, beginning with `client.patient.read()`.
 3. Searches use `client.patient.id` and follow FHIR pagination. All EHR access is read-only. Personal entries, reviews and check-ins are never written back to the FHIR server.
 
 **Requested SMART scopes**
@@ -113,6 +117,13 @@ These values are supplied by the application. Reviewers can leave all simulator 
 ```text
 launch/patient openid fhirUser patient/Patient.read patient/Observation.read patient/MedicationRequest.read patient/MedicationStatement.read patient/Condition.read patient/Immunization.read patient/AllergyIntolerance.read
 ```
+
+| Scope | Purpose |
+| --- | --- |
+| `launch/patient` | Requests the patient context selected during launch. |
+| `openid` and `fhirUser` | Request OpenID Connect identity information and the signed-in user’s FHIR reference. |
+| `patient/Patient.read` | Reads the selected patient’s demographics. |
+| Remaining six resource-specific read scopes | Allow patient-scoped reads and searches for the six named clinical resource types in Requirement 2. The app requests each type individually. |
 
 ### Source walkthrough
 
@@ -122,15 +133,22 @@ launch/patient openid fhirUser patient/Patient.read patient/Observation.read pat
 
 ## Requirement 4 — Accurate and understandable information
 
-Source labels distinguish EHR records, patient reports and calculated summaries. Dates, units and reference ranges give clinical results context. Laboratory results group the latest observation with earlier values and show component results when supplied. Cancelled results and those entered in error are withheld. Missing measurements are labelled unavailable rather than assigned a zero.
+Source labels distinguish EHR records, patient reports and calculated summaries. Dates, units and reference ranges give clinical results context. Laboratory results group the latest observation with earlier values and show component results when supplied. Cancelled results and those entered in error are withheld. Missing height or weight appears as **Not available**.
 
-Available data varies by patient, server and granted permissions. The interface distinguishes empty results from denied access, unsupported resources and retrieval errors. An empty allergy list does not establish the absence of allergies. Medication names or strengths may be incomplete when a separate referenced `Medication` resource is unavailable or unauthorized.
+| Situation | What the patient sees |
+| --- | --- |
+| No allergy records returned | “No allergy records available. This does not confirm the absence of allergies.” |
+| Access refused | “Permission denied. Sign in again to review access.” |
+| Unsupported resource | “Resource not supported by this server.” |
+| Other retrieval failure | “Unable to retrieve information. Try again later.” |
+
+Available data varies by patient, server and granted permissions. Medication names or strengths may be incomplete when a separate referenced `Medication` resource is unavailable or unauthorized.
 
 The seven-day adherence calculation above reports the number of days with eligible doses. A day with no data is different from a recorded missed dose. Reconciliation flags are prompts for discussion and cannot establish whether a prescription is clinically appropriate.
 
 ## Requirement 5 — Responsible development
 
-Use synthetic records and fictional manual entries only. The static site contains a public client ID and no client secret. The SDK manages authorization credentials. Keep callback URLs, authorization codes, tokens, passwords, browser storage and network request headers out of screenshots, recordings and commits. Demonstrate the workflow using the linked source code.
+Use synthetic records and fictional manual entries only. The static site contains a public client ID and no client secret. The SDK manages authorization credentials. MedTrack builds its printable review and shared medication snapshot from selected clinical fields and patient entries. Neither export includes the SMART access token. Keep callback URLs, authorization codes, tokens, passwords, browser storage and network request headers out of screenshots, recordings and commits. Demonstrate the workflow using the linked source code.
 
 This academic prototype has no background reminders, EHR write-back, provider messaging or clinical decision support. Data availability depends on sandbox uptime, granted scopes and record completeness. Browser storage and public demo sharing limit the application to educational use.
 
@@ -150,7 +168,7 @@ At the bottom of **Medications**, open **SMART Health Link & QR Code** and choos
 - **Optional demo QR code.** In the SMART Health IT sandbox, each upload requires explicit confirmation that the data is fictional. The browser builds a FHIR collection Bundle containing a Patient and MedicationStatements, encrypts it with AES-256-GCM and uploads the encrypted snapshot to the public [SMART Health Link demo service](https://api.vaxx.link). The green QR code opens MedTrack's viewer with the SMART Health Link in the URL fragment.
 - **Access and lifetime.** Anyone with the link or QR code can read the snapshot without signing in. There is no configured expiry. Editing the plan, hiding the code or signing out does not update or revoke an existing link.
 
-## Deployment on GitHub Pages
+## Files
 
 | File | Purpose |
 | --- | --- |
@@ -159,6 +177,8 @@ At the bottom of **Medications**, open **SMART Health Link & QR Code** and choos
 | `health.html` | Direct static hosting check, independent of SMART authorization |
 | `.nojekyll` | Keeps GitHub Pages from processing the static site with Jekyll |
 | `README.md` | Project documentation and deployment guide |
+
+## Publishing your own copy
 
 1. Fork the repository or place the files above at the root of the `main` branch. Include `.nojekyll`.
 2. In **Settings → Pages → Build and deployment**, select **Deploy from a branch**, choose **main** and **/(root)**, then save.
@@ -174,6 +194,26 @@ For a repository named `<owner>.github.io`, use `https://<owner>.github.io/` as 
 - Save a discontinued medication review. Confirm that the active list and sharing preview exclude the entry while the original EHR history remains visible.
 - Preview the medication list without uploading it. Test QR sharing only with fictional data and explicit consent.
 - Sign out, select a different sandbox patient and verify that the previous patient's personal plan is absent.
+
+## Workflow diagram
+
+```mermaid
+sequenceDiagram
+    participant P as Patient
+    participant A as MedTrack
+    participant S as SMART sandbox
+    participant F as FHIR R4 server
+    P->>A: Open launch.html
+    A->>S: Request authorization with PKCE challenge
+    P->>S: Log in and approve
+    S-->>A: Redirect to index.html with code and state
+    A->>S: Exchange code and PKCE verifier
+    S-->>A: Access token and patient context
+    A->>F: Read Patient and search patient records
+    F-->>A: Patient data and search results
+    P->>A: Review medications and save local changes
+    A-->>P: Display the selected medication summary
+```
 
 ## Technical references
 
