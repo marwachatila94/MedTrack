@@ -173,24 +173,7 @@ At the bottom of **Medications**, open **SMART Health Link & QR Code** and choos
 | `launch.html` | SMART standalone authorization and sandbox configuration |
 | `health.html` | Direct static hosting check, independent of SMART authorization |
 | `.nojekyll` | Keeps GitHub Pages from processing the static site with Jekyll |
-| `README.md` | Project documentation and deployment guide |
-
-## Publishing your own copy
-
-1. Fork the repository or place the files above at the root of the `main` branch. Include `.nojekyll`.
-2. In **Settings → Pages → Build and deployment**, select **Deploy from a branch**, choose **main** and **/(root)**, then save.
-3. After deployment, open `https://<owner>.github.io/<repo>/health.html` to check static hosting. Open `https://<owner>.github.io/<repo>/` and select **Sign In**, or go directly to `launch.html`.
-4. Select a fictional sandbox patient, approve the requested read permissions and verify that the browser returns to `index.html`.
-
-For a repository named `<owner>.github.io`, use `https://<owner>.github.io/` as the site root. The demo uses a public client without a client secret. Never embed secrets in the published files.
-
-### Verification checklist
-
-- Confirm patient identity and open all four tabs. Check the behavior of a record with missing clinical data.
-- Add a scheduled medication and a PRN medication. Mark a scheduled dose taken and verify that PRN use does not affect the adherence percentage.
-- Save a discontinued medication review. Confirm that the active list and sharing preview exclude the entry while the original EHR history remains visible.
-- Preview the medication list without uploading it. Test QR sharing only with fictional data and explicit consent.
-- Sign out, select a different sandbox patient and verify that the previous patient's personal plan is absent.
+| `README.md` | Project documentation and reviewer launch instructions |
 
 ## Workflow diagram
 
