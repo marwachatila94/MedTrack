@@ -69,21 +69,23 @@ The dashboard shows how many days contributed data. It displays a dash until at 
 
 ## Requirement 2 — FHIR data retrieval and use
 
+**Sandbox** · [SMART Health IT R4 Sandbox](https://launch.smarthealthit.org/) · Synthetic patient data only.
+
 ### Requests and relationships
 
 The authenticated client supplies the patient identifier through `client.patient.id`. In the examples below, `{id}` represents that value at runtime. All paths are relative to the authorized FHIR server.
 
-| Read request | How MedTrack uses the response |
-| --- | --- |
-| `GET Patient/{id}` | Reads demographics and the birth date used to calculate age. |
-| `GET MedicationRequest?patient={id}` | Shows current and historical prescriptions and dosage instructions in Medications and Reconciliation. |
-| `GET MedicationStatement?patient={id}` | Adds recorded statements about medication use to the same review. |
-| `GET Medication/{medicationId}` (conditional) | Resolves an authorized same-server reference for a medication name or strength when available. |
-| `GET Condition?patient={id}` | Shows diagnoses in Health Records → My Diagnoses. Explicit medication `reasonReference` links associate conditions with medication records. |
-| `GET Immunization?patient={id}` | Shows vaccine names and available dates in Health Records → Vaccination History. |
-| `GET AllergyIntolerance?patient={id}` | Shows substances and reported reactions in Health Records → Allergies and Intolerances. |
-| `GET Observation?patient={id}&code={LOINC-tokens}` | Requests weight (29463-7) and height (8302-2) for the patient panel. Vital Signs uses a broader set of LOINC codes. |
-| `GET Observation?patient={id}&category=laboratory` | Populates Health Records → Laboratory Results across all test types. |
+| FHIR Resource | Example GET Request | Application Use |
+| --- | --- | --- |
+| Patient | `GET Patient/{id}` | Reads demographics and the birth date used to calculate age. |
+| MedicationRequest | `GET MedicationRequest?patient={id}` | Shows current and historical prescriptions and dosage instructions in Medications and Reconciliation. |
+| MedicationStatement | `GET MedicationStatement?patient={id}` | Adds recorded statements about medication use to the same review. |
+| Medication | `GET Medication/{medicationId}` (conditional) | Resolves an authorized same-server reference for a medication name or strength when available. |
+| Condition | `GET Condition?patient={id}` | Shows diagnoses in Health Records → My Diagnoses. Explicit medication `reasonReference` links associate conditions with medication records. |
+| Immunization | `GET Immunization?patient={id}` | Shows vaccine names and available dates in Health Records → Vaccination History. |
+| AllergyIntolerance | `GET AllergyIntolerance?patient={id}` | Shows substances and reported reactions in Health Records → Allergies and Intolerances. |
+| Observation | `GET Observation?patient={id}&code={LOINC-tokens}` | Requests weight (29463-7) and height (8302-2) for the patient panel. Vital Signs uses a broader set of LOINC codes. |
+| Observation | `GET Observation?patient={id}&category=laboratory` | Populates Health Records → Laboratory Results across all test types. |
 
 MedTrack checks returned patient references against the selected patient. Medication requests, statements, conditions and observations use `subject`. Immunizations and allergies use `patient`. Medication details can come from `medicationCodeableConcept`, a contained medication or a reference display. A separate same-server Medication read requires authorization. MedTrack does not request a dedicated Medication scope.
 
