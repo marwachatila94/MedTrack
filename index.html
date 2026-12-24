@@ -379,6 +379,9 @@ select,.comparison input{max-width:100%;min-width:0;width:100%;background:white;
   <h2 id="medtitle"><button id="add" type="button" aria-expanded="false" aria-controls="editor">Add Medication</button></h2>
   <small id="notice">Patient-reported · Reminders appear while this dashboard is open. Changes do not update your medical record.</small>
   <form id="editor" hidden>
+    <div id="rxGuide" hidden><strong>Confirm Your Schedule</strong>
+      <p id="rxDetails"></p><p>Check your label and fill in missing details. Confirm the days and local times you take this medication. Ask your pharmacist if you are unsure.</p>
+    </div>
     <label>Medication Type<select id="kind"><option>Prescription</option><option>Over-the-counter</option><option>Vitamin</option><option>Supplement</option></select></label>
     <label>Medication Name<input id="drug" required maxlength="100" autocomplete="off"></label>
     <label>Diagnosis (optional)
@@ -481,7 +484,7 @@ select,.comparison input{max-width:100%;min-width:0;width:100%;background:white;
     <div id="times"></div>
     <button type="button" id="another" class="secondary">+ Add Time</button></fieldset>
     <p id="warning" role="alert"></p>
-    <div class="line"><button>Save Medication</button><button type="button" id="cancel" class="secondary">Cancel</button></div>
+    <div class="line"><button id="savePlan">Save Medication</button><button type="button" id="cancel" class="secondary">Cancel</button></div>
   </form>
   <ul id="meds"></ul>
 </section>
@@ -969,6 +972,8 @@ async function drugRecord(client,r) {
   const reasons=(r.reasonReference || []).map(x=>x.reference).filter(Boolean);
   const key=r.resourceType+"/"+r.id;
   return {key,excluded:r.doNotPerform===true || ["proposal","plan","option"].includes(r.intent),version:r.meta?.versionId || r.meta?.lastUpdated || "",name:name || "Medication name unavailable",norm:normalized(name),
+    prn:doses.some(d=>d.asNeededBoolean || d.asNeededCodeableConcept),
+    timing:doses.length===1?doses[0].timing?.repeat:null,
     identifiers,strength,dose,frequency,route,directions,status:r.status || missing,source:r.resourceType==="MedicationRequest"?"Prescription":"Medication statement",
     start:period.start || r.effectiveDateTime,end:period.end,authored:r.authoredOn || r.dateAsserted,reasons,diagnosis:join((r.reasonCode || []).map(concept))};
 }
@@ -1066,7 +1071,7 @@ function setupNavigation() {
 // Compare patient reports with read-only EHR lines. Only an explicit review can
 // create a match. Different units or incomplete records need human review.
 const linkedNames=new Map();
-function reconciliation(client,list,reviews,persist,renderPlan) {
+function reconciliation(client,list,reviews,persist,renderPlan,setupDose) {
   const choices=["Not Yet Reviewed","I take this medication as prescribed","I take a different dose","I take it at a different frequency","I no longer take this medication","I do not recognize this medication","I take a medication that is missing from my record","I am unsure","I take a different strength"];
   const sources=["MedicationRequest","MedicationStatement"];
   const issues=[];
@@ -1086,7 +1091,7 @@ function reconciliation(client,list,reviews,persist,renderPlan) {
         const confirmedDirections=changed?choices[action]+" · Actual instructions not entered": [
           action===1?"Confirmed as prescribed":"EHR instructions",row.strength && "Strength: "+row.strength,
           row.dose && "Dose: "+row.dose,row.frequency,row.route,row.directions].filter(Boolean).join(" · ");
-        entries.set(row.key,{drug:row.name,origin:action===1?"EHR · Confirmed":action===7?"EHR · Unsure":changed?"EHR · Different instructions":"EHR · Unconfirmed",
+        entries.set(row.key,{drug:row.name,ehrKey:row.key,origin:action===1?"EHR · Confirmed":action===7?"EHR · Unsure":changed?"EHR · Different instructions":"EHR · Unconfirmed",
           needsConfirmation:action!==1,confirmedDirections,route:changed?"Not confirmed":row.route || "Not recorded"});
       }
     }
@@ -1101,7 +1106,29 @@ function reconciliation(client,list,reviews,persist,renderPlan) {
     box.replaceChildren();
     if(issues.length)box.append(textNode("small","Some EHR medications could not be retrieved. Check your list before sharing."));
     if(!entries.length)box.append(textNode("p","No active medications recorded."));
-    for(const m of entries)box.append(clinicalEntry(m.drug,[m.origin,m.confirmedDirections || [m.strength,m.dose,m.route,planFrequency(m)].filter(Boolean).join(" · ")]));
+    for(const m of entries){
+      const card=clinicalEntry(m.drug,[m.origin,m.confirmedDirections || [m.strength,m.dose,m.route,planFrequency(m)].filter(Boolean).join(" · ")]);
+      if(m.ehrKey){
+        const row=rows.find(r=>r.key===m.ehrKey);
+        const reviewed=savedReview(row).action===1;
+        const plan=list.find(p=>"local/"+p.uid===savedReview(row).link);
+        if(plan && planStatus(plan)!=="Active"){
+          card.append(textNode("span","Personal plan: "+planStatus(plan),"badge pending"));
+          box.append(card);
+          continue;
+        }
+        const button=textNode("button",reviewed?"Set Up Schedule":"Review Medication","secondary");
+        button.onclick=()=>reviewed?setupDose(row):openReview(row);
+        card.append(textNode("span","Schedule Not Set","badge pending"),button);
+      }
+      box.append(card);
+    }
+  }
+  // Open this EHR comparison so patients can confirm what they take before scheduling.
+  function openReview(row){
+    byId("tab2").click();
+    const card=[...byId("comparisons").children].find(c=>c.dataset.key===row.key);
+    if(card){card.open=true;card.querySelector("select").focus();}
   }
   // Require patient confirmation before including unreviewed EHR prescriptions in the QR snapshot.
   function currentChoices(){
@@ -1175,6 +1202,14 @@ function reconciliation(client,list,reviews,persist,renderPlan) {
     if (!local) return [];
     const result=[];
     for (const field of ["strength","dose","frequency","route","status"]) {
+      // Compare simple daily frequencies by dose count instead of comparing EHR and local wording.
+      if(field==="frequency" && local.local){
+        const plan=local.local,t=row.timing;
+        if(row.prn && plan.prn) continue;
+        if(!plan.prn && !row.prn && t?.period===1 && t.periodUnit==="d" && !t.frequencyMax && !t.periodMax &&
+           !t.dayOfWeek?.length && !t.timeOfDay?.length && !t.when?.length && plan.days?.length===7 &&
+           t.frequency===plan.times.length && row.frequency===t.frequency+" per 1 d") continue;
+      }
       if (local[field] && row[field] && normalized(local[field])!==normalized(row[field])) result.push(field+" differs in wording or value");
     }
     return result;
@@ -1261,7 +1296,7 @@ function reconciliation(client,list,reviews,persist,renderPlan) {
         const selected=local?.local;
         const value=selected?reported(selected):null;
         body.textContent=value?value.name+"\n"+facts(value):choose.value==="1"?"Patient confirms the recorded instructions.":choose.value!=="0"?choices[choose.value]:"No report selected";
-        const reasons=row.local?[]:differences(row,value);
+        const reasons=row.local?[]:differences(row,local);
         if (flags.includes("Potential duplicate medication")) reasons.push("Potential duplicate medication");
         warning.textContent=reasons.length?"Check: "+reasons.join(" · "):"";
       }
@@ -1277,7 +1312,7 @@ function reconciliation(client,list,reviews,persist,renderPlan) {
       }
       const save=textNode("button","Save Review","primary");
       save.onclick=()=>{
-        if(choose.value==="4" && local && planStatus(local.local)==="Active"){
+        if(choose.value==="4" && local && !["Stopped","Completed"].includes(planStatus(local.local))){
           if(!confirm("Stop "+local.name+" in your personal plan too? This removes it from Active Medications and stops its reminders. Your EHR will not change."))return;
           local.local.localStatus="Stopped";
           renderPlan();
@@ -1289,9 +1324,15 @@ function reconciliation(client,list,reviews,persist,renderPlan) {
         renderReview();
         const replacement=[...listBox.children].find(c=>c.dataset.key===row.key);
         replacement?.querySelector("summary")?.focus();
+        if(choose.value==="1" && row.status==="active" && !row.excluded && !row.local && !local) setupDose(row);
       };
       card.dataset.key=row.key;
       card.append(save);
+      if(!row.local && !row.excluded && row.status==="active" && action===1 && !local){
+        const schedule=textNode("button","Set Up Schedule","secondary");
+        schedule.onclick=()=>setupDose(row);
+        card.append(textNode("span","Schedule Not Set","badge pending"),schedule);
+      }
       listBox.append(card);
 
 
@@ -1335,7 +1376,7 @@ function dashboard(client) {
   const asNeededLog=saved.asNeededLog || [];
   for(const med of list) med.uid ||= crypto.randomUUID();
   const chooseTab=setupNavigation();
-  const {refreshReview,resetShare,showActive}=reconciliation(client,list,reviews,persist,render);
+  const {refreshReview,resetShare,showActive}=reconciliation(client,list,reviews,persist,render,setupDose);
 
   const history = saved.history || {};
   const form = byId("editor");
@@ -1352,7 +1393,54 @@ function dashboard(client) {
     };
   }
   let day;
-  let editing;
+  let editing, prescription;
+  // Find a plan already linked to this order or a possible duplicate by name or coded identifier.
+  function existingPlan(row){
+    const linked=reviews[row.key]?.link;
+    return list.find(m=>"local/"+m.uid===linked) || list.find(m=>
+      !["Stopped","Completed"].includes(planStatus(m)) &&
+      (normalized(m.drug)===row.norm || m.ehrCodes?.some(code=>row.identifiers.includes(code))));
+  }
+
+  // Read structured EHR directions into an unsaved form. Never invent dose times from frequency.
+  function setupDose(row){
+    if(!form.hidden && !confirm("Discard the unsaved medication form and open this prescription?")) return;
+    const existing=existingPlan(row);
+    chooseTab(1);
+    if(existing){
+      edit(existing);
+      byId("warning").textContent="A possible matching plan already exists. Check it before making changes. No new medication was added.";
+      return;
+    }
+    const timing=row.timing || {};
+    const weekdays=["sun","mon","tue","wed","thu","fri","sat"];
+    const days=(timing.dayOfWeek || []).map(d=>weekdays.indexOf(d)).filter(d=>d>=0);
+    const times=(timing.timeOfDay || []).filter(t=>/^([01]\d|2[0-3]):[0-5]\d(:00)?$/.test(t)).map(t=>t.slice(0,5));
+    edit(null);
+    prescription=row;
+    byId("add").textContent="Set Up Schedule";
+    byId("savePlan").textContent="Save to My Schedule";
+    byId("rxGuide").hidden=false;
+    byId("rxDetails").textContent=[row.name,"EHR frequency: "+(row.frequency || "Not recorded"),row.directions,row.end?"End: "+row.end:""].filter(Boolean).join(" · ");
+    byId("drug").value=row.norm?row.name:"";
+    byId("drug").readOnly=!!row.norm;
+    for(const field of ["strength","dose"]) byId(field).value=row[field] || "";
+    byId("instructions").value=row.directions || "";
+    byId("diagnosis").value=row.diagnosis || "";
+    showEntry(!!row.diagnosis);
+    const route=Object.keys(routes).find(r=>normalized(r)===normalized(row.route));
+    picker.value=route || (row.route?"__other":"");
+    custom.value=route?"":row.route || "";
+    showRoute();
+    byId("prn").checked=row.prn;
+    switchSchedule();
+    setDays(days);
+    byId("times").replaceChildren();
+    (times.length?times:[""]).forEach(addTime);
+    for(const [field,date] of [["begins",row.start],["ends",row.end]])
+      if(/^\d{4}-\d{2}-\d{2}/.test(date || "")) byId(field).value=date.slice(0,10);
+    byId("rxGuide").scrollIntoView({block:"center"});
+  }
 
   // Make text and buttons from local values without interpreting names as HTML.
   function element(tag,text,action) {
@@ -1549,6 +1637,10 @@ function dashboard(client) {
 
   // Fill the form from the selected entry or show blank fields for a new one.
   function edit(med) {
+    prescription=null;
+    byId("rxGuide").hidden=true;
+    byId("drug").readOnly=false;
+    byId("savePlan").textContent="Save Medication";
     editing = med;
     byId("kind").value=med?.kind || "Prescription";
     byId("begins").value=med?.begins || "";
@@ -1580,7 +1672,7 @@ function dashboard(client) {
     byId("times").replaceChildren();
     byId("add").textContent="Add Medication";
     form.hidden = true;
-    editing = null;
+    editing = prescription = null;
     byId("add").setAttribute("aria-expanded","false");
     byId("add").focus();
   }
@@ -1625,8 +1717,25 @@ function dashboard(client) {
       return;
     }
     const times = prn ? [] : Array.from(form.querySelectorAll("input[type=time]"),i => i.value).sort();
+    if(editing && editing.localStatus==="Stopped" && byId("localStatus").value==="Active" &&
+       Object.values(reviews).some(r=>r.link==="local/"+editing.uid && r.action===4)){
+      byId("warning").textContent="This medication was stopped. Review it in Reconciliation before restarting.";
+      return;
+    }
+    if(prescription && (reviews[prescription.key]?.action!==1 || existingPlan(prescription))){
+      byId("warning").textContent="The review or schedule changed. Return to Reconciliation and check this medication.";
+      return;
+    }
+    if(!prn && (!times.length || times.some(t=>!t))){
+      byId("warning").textContent="Choose a dose time before saving.";
+      return;
+    }
+    if(!editing && !prescription && list.some(m=>m.ehrCodes && normalized(m.drug)===normalized(drug) && !["Stopped","Completed"].includes(planStatus(m)))){
+      byId("warning").textContent="This medication already has a linked plan. Edit its schedule instead.";
+      return;
+    }
     if (!drug || !dose || new Set(times).size !== times.length ||
-        list.some(m => m !== editing && m.drug.toLowerCase() === drug.toLowerCase() &&
+        list.some(m => m !== editing && !["Stopped","Completed"].includes(planStatus(m)) && m.drug.toLowerCase() === drug.toLowerCase() &&
           m.dose.toLowerCase() === dose.toLowerCase() && days.some(d=>(m.days || allDays).includes(d)) && m.times.some(t => times.includes(t)))) {
       byId("warning").textContent = "Enter a name and dose, and use each time only once per selected day for this medication and dose.";
       return;
@@ -1640,6 +1749,11 @@ function dashboard(client) {
       for (const t of times) if (editing.missed?.[t]) missed[t] = editing.missed[t];
     }
     const entry = {uid:editing?.uid || crypto.randomUUID(),revision:crypto.randomUUID(),prn,begins,ends,kind:byId("kind").value,localStatus:byId("localStatus").value,drug,diagnosis,strength,dose,route,days,times,taken,missed,refill:byId("refill").value};
+    if(prescription){
+      reviews[prescription.key].link="local/"+entry.uid;
+      entry.ehrCodes=prescription.identifiers;
+      if(entry.localStatus==="Stopped") reviews[prescription.key].action=4;
+    } else if(editing && normalized(editing.drug)===normalized(drug)) entry.ehrCodes=editing.ehrCodes;
     const stock = byId("stock").value;
     entry.stock = stock === "" ? null : Number(stock);
     entry.used = stock === String(editing?.stock) ? editing?.used || {} : {};
@@ -1655,12 +1769,18 @@ function dashboard(client) {
       list[list.indexOf(editing)] = entry;
     }
     else list.push(entry);
+    const scheduledFromRecord=!!prescription;
     closeForm();
     save();
     refreshReview();
+    if(scheduledFromRecord){
+      byId("planTimes").scrollIntoView({block:"center"});
+      byId("planTimes").setAttribute("tabindex","-1");
+      byId("planTimes").focus();
+    }
   }
 
-  // Save only manually entered data. SMART credentials stay in the session.
+  // Save the personal plan and review links locally. SMART credentials stay in the session.
   function persist() {
     const value = JSON.stringify({list,history,notes,reviews,asNeededLog});
     try {
@@ -1681,7 +1801,9 @@ function dashboard(client) {
   // Past days retain the plan that was shown on those days.
   function snapshot(date) {
     const rows = [];
-    for (const m of list) if (scheduled(m)) for (const t of m.times) {
+    for (const m of list) for (const t of m.times) {
+      // Keep completed check-ins in history when a linked plan is discontinued later today.
+      if(!scheduled(m) && !(m.localStatus==="Stopped" && (m.taken[t]===date || m.missed?.[t]===date))) continue;
       const state = m.taken[t] === date ? "Taken" : m.missed?.[t] === date ? "Missed" : "Unmarked";
       rows.push({name:m.drug+" "+m.dose,diagnosis:m.diagnosis,time:t,state,logged:state === "Unmarked" ? null : m.logged?.[t]});
     }
