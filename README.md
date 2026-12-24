@@ -204,6 +204,22 @@ Available data varies by patient, server and granted permissions. Medication nam
 
 The seven-day adherence calculation above reports the number of days with eligible doses. A day with no data is different from a recorded missed dose. Reconciliation flags are prompts for discussion and cannot establish whether a prescription is clinically appropriate.
 
+### Medication Reconciliation Statuses
+
+Each medication has a text label and a color. **Requires Clinical Review** takes priority when more than one status applies.
+
+| Status | Color | What triggers it |
+| --- | --- | --- |
+| **Not Yet Reviewed** | 🟠 Orange | The patient has not saved an answer for the current EHR entry, and MedTrack has found no issue to flag. |
+| **Patient-Reported Only** | 🔵 Blue | The medication is in the personal plan without a linked EHR entry, and no other flag applies. |
+| **Matched** | 🟢 Green | The patient confirms taking an active, named EHR medication as prescribed, and MedTrack finds no discrepancy or possible duplicate. |
+| **Discrepancy Identified** | 🔴 Red | The patient reports a different strength, dose or frequency, says they stopped taking the medication, or explicitly reports it missing from the EHR. MedTrack also flags differences in wording or values for strength, dose, frequency, route or status, and links where the medication names or identifiers need confirmation. |
+| **Requires Clinical Review** | 🟠 Orange | The patient does not recognize the medication or is unsure, MedTrack detects a possible duplicate, or the patient confirms taking a medication as prescribed when its EHR name is missing or its status is not active. |
+
+A possible duplicate can occur when two active records have similar names or share an identifier, or when multiple EHR entries link to one personal medication. A flag alone does not establish a medication error.
+
+The **Reconciliation** summary counts use the same colors for different purposes. **Reviewed** (green) counts saved answers, including those that flag a problem. **Matched** (green) counts matches. **Unresolved** (orange) includes Discrepancy Identified, Requires Clinical Review and Patient-Reported Only. **Patient-reported** (blue) counts all personal-plan entries, including those linked to the EHR.
+
 ## Requirement 5 — Responsible development
 
 - **Synthetic data.** MedTrack uses fictional patients from the SMART Health IT R4 sandbox. All manually entered medications, diagnoses, notes and demonstration examples must also be fictional. Free-text fields can contain sensitive details, so review them before sharing or recording.
